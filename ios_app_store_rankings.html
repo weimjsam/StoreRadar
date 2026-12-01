@@ -3,10 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>短剧竞品 App Store 全球排行榜监控（下载榜 & 付费榜）</title>
-  <!-- 引入 Tailwind CSS -->
+  <title>短剧竞品 App Store 全球排行榜与横向对比监控</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- 引入 Inter 字体 -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -44,117 +42,95 @@
 </head>
 <body class="bg-lark-bg text-lark-text font-sans antialiased min-h-screen p-2.5 sm:p-4 lg:p-5">
 
-  <!-- 主容器：适配 Lark 在线文档内嵌宽度 -->
   <div class="max-w-6xl mx-auto space-y-3.5">
 
     <!-- ====================================================================== -->
-    <!-- 顶部主控卡片：一级榜单切换（下载榜 / 付费榜）+ 分类筛选 + 二级视图切换 -->
+    <!-- 顶部主控卡片：下载榜 / 付费畅销榜 + 娱乐榜 / App总榜 + 每日缓存控制    -->
     <!-- ====================================================================== -->
     <div class="bg-white rounded-xl border border-lark-border shadow-2xs overflow-hidden">
-      <!-- 第一层：标题 + 一级大榜单切换（1. 下载榜 / 2. 付费榜） -->
+      <!-- 第一层：标题 + 一级大榜单切换（1. 下载榜 / 2. 付费畅销榜） -->
       <div class="p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div class="space-y-1 min-w-0">
           <div class="flex items-center gap-2 flex-wrap">
             <h1 class="text-base sm:text-lg font-semibold tracking-tight text-lark-text">
-              短剧竞品 App Store 全球排行榜监控
+              短剧竞品 App Store 全球排行榜与横向对比
             </h1>
             <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-blue-50 text-lark-blue border border-blue-200/70">
               海外 174 商店（已排除 CN）
             </span>
-            <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200/70">
-              免代理直连 · 超时重试 6s→+3s×6
+            <span id="dailyCacheBadge" class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/70">
+              每日缓存就绪
             </span>
           </div>
           <p class="text-xs text-lark-sub">
-            直连 Apple iTunes RSS 官方实时榜单，一次扫描单国 Top 100 即可同步算出全部监控竞品的全球下载榜与付费榜名次。
+            仅保留短剧真实上榜的「娱乐榜」与「App 总榜」；支持按日缓存秒开、一键强制刷新及多维横向对比。
           </p>
         </div>
 
-        <!-- 一级核心切换器：1. 下载榜 vs 2. 付费榜（含内购畅销 / 买断付费子模式） -->
-        <div class="flex flex-wrap items-center gap-2 shrink-0">
-          <div class="inline-flex items-center p-1 bg-lark-bg border border-lark-border rounded-xl">
-            <button
-              id="chartBtnDownload"
-              type="button"
-              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer bg-lark-blue text-white shadow-2xs"
-            >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-              </svg>
-              <span>1. 下载榜 (Top Free)</span>
-            </button>
+        <!-- 一级核心切换器：1. 下载榜 vs 2. 付费畅销榜（已移除无数据的买断榜） -->
+        <div class="inline-flex items-center p-1 bg-lark-bg border border-lark-border rounded-xl shrink-0 self-start lg:self-auto">
+          <button
+            id="chartBtnDownload"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer bg-lark-blue text-white shadow-2xs"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span>1. 下载榜 (Top Free)</span>
+          </button>
 
-            <button
-              id="chartBtnPaidGroup"
-              type="button"
-              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer text-lark-sub hover:text-lark-text"
-            >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-              <span id="paidMainLabel">2. 付费榜 (畅销营收)</span>
-            </button>
-          </div>
-
-          <!-- 付费榜子模式切换：仅在选中付费榜时显示 -->
-          <div id="paidSubModeWrap" class="hidden inline-flex items-center p-0.5 bg-amber-50/90 border border-amber-200 rounded-lg text-xs">
-            <button
-              id="subBtnGrossing"
-              type="button"
-              title="Top Grossing：统计内购充值+订阅总营收排行（短剧核心变现榜单）"
-              class="px-2.5 py-1.5 rounded-md font-medium transition cursor-pointer bg-white text-amber-800 shadow-2xs"
-            >
-              内购畅销 (Grossing)
-            </button>
-            <button
-              id="subBtnTopPaid"
-              type="button"
-              title="Top Paid：统计下载需付费买断的 App 排行"
-              class="px-2.5 py-1.5 rounded-md font-medium transition cursor-pointer text-amber-700/80 hover:text-amber-900"
-            >
-              买断付费 (Top Paid)
-            </button>
-          </div>
+          <button
+            id="chartBtnGrossing"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer text-lark-sub hover:text-lark-text"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span>2. 付费畅销榜 (Top Grossing)</span>
+          </button>
         </div>
       </div>
 
-      <!-- 第二层：分类 (Genre) 胶囊切换 + 二级视图 Tabs -->
+      <!-- 第二层：精简分类（仅娱乐榜 / App总榜）+ 四大视图切换 Tabs -->
       <div class="px-4 sm:px-5 py-2.5 bg-gray-50/75 border-t border-lark-border flex flex-col md:flex-row md:items-center justify-between gap-2.5">
-        <!-- 榜单分类筛选 -->
-        <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
-          <span class="text-xs font-medium text-lark-sub shrink-0 mr-1">榜单分类:</span>
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="text-xs font-medium text-lark-sub shrink-0">榜单板块:</span>
           <div id="genreButtonsWrap" class="inline-flex items-center gap-1.5">
-            <!-- 动态渲染分类胶囊 -->
+            <!-- 动态渲染：仅 娱乐榜(6016) 与 App总榜(all) -->
           </div>
+          <button
+            id="forceRefreshTodayBtn"
+            type="button"
+            title="忽略今日缓存，强制重新拉取核心12国榜单与竞品元数据"
+            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium text-lark-blue bg-blue-50/80 border border-blue-200/80 hover:bg-blue-100/70 transition cursor-pointer"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span>强制更新今日数据</span>
+          </button>
         </div>
 
         <!-- 二级视图切换 Tabs -->
-        <div class="inline-flex items-center p-1 bg-white border border-lark-border rounded-lg shrink-0 self-start md:self-auto">
-          <button
-            id="viewTabOverview"
-            type="button"
-            class="px-3 py-1 rounded-md text-xs font-medium transition cursor-pointer bg-blue-50 text-lark-blue"
-          >
+        <div class="inline-flex flex-wrap items-center p-1 bg-white border border-lark-border rounded-lg shrink-0 self-start md:self-auto gap-0.5">
+          <button id="viewTabOverview" type="button" class="px-3 py-1 rounded-md text-xs font-semibold transition cursor-pointer bg-blue-50 text-lark-blue">
             竞品排行总览
           </button>
-          <button
-            id="viewTabCountry"
-            type="button"
-            class="px-3 py-1 rounded-md text-xs font-medium transition cursor-pointer text-lark-sub hover:text-lark-text"
-          >
+          <button id="viewTabCompare" type="button" class="px-3 py-1 rounded-md text-xs font-medium transition cursor-pointer text-lark-sub hover:text-lark-text">
+            横向对比 & 买量库
+          </button>
+          <button id="viewTabCountry" type="button" class="px-3 py-1 rounded-md text-xs font-medium transition cursor-pointer text-lark-sub hover:text-lark-text">
             单国 Top 100 大盘
           </button>
-          <button
-            id="viewTabDetail"
-            type="button"
-            class="px-3 py-1 rounded-md text-xs font-medium transition cursor-pointer text-lark-sub hover:text-lark-text"
-          >
+          <button id="viewTabDetail" type="button" class="px-3 py-1 rounded-md text-xs font-medium transition cursor-pointer text-lark-sub hover:text-lark-text">
             单品 174 国详情
           </button>
         </div>
       </div>
 
-      <!-- 全局实时扫描进度条（队列运行时显示） -->
+      <!-- 全局实时扫描进度条 -->
       <div id="globalProgressWrap" class="hidden px-4 sm:px-5 py-3 bg-blue-50/70 border-t border-blue-100 space-y-2">
         <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
           <div class="flex items-center gap-2 text-lark-blue font-medium min-w-0">
@@ -182,16 +158,15 @@
     </div>
 
     <!-- ====================================================================== -->
-    <!-- 视图 1：竞品排行总览 (Competitor Ranking Overview)                      -->
+    <!-- 视图 1：竞品排行总览 (Overview)                                         -->
     <!-- ====================================================================== -->
     <div id="sectionOverview" class="space-y-3.5">
-
       <!-- 4 项全局 KPI 卡片 -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div class="bg-white rounded-xl border border-lark-border p-3.5 sm:p-4">
           <div class="flex items-center justify-between gap-1">
             <span class="text-xs text-lark-sub">当前上榜竞品数</span>
-            <span id="kpiChartTag" class="text-[11px] font-medium px-1.5 py-0.5 rounded bg-blue-50 text-lark-blue truncate">下载榜 · 娱乐</span>
+            <span id="kpiChartTag" class="text-[11px] font-medium px-1.5 py-0.5 rounded bg-blue-50 text-lark-blue truncate">下载榜 · 娱乐榜</span>
           </div>
           <div class="mt-1.5 flex items-baseline gap-1.5">
             <span id="kpiRankedApps" class="text-xl sm:text-2xl font-semibold text-lark-text tabular-nums">0 / 7</span>
@@ -226,7 +201,6 @@
 
       <!-- 竞品排行总览主卡片 -->
       <div class="bg-white rounded-xl border border-lark-border shadow-2xs overflow-hidden">
-        <!-- 操作工具栏 -->
         <div class="p-3.5 sm:p-4 border-b border-lark-border flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div class="flex flex-wrap items-center gap-2">
             <button
@@ -245,9 +219,6 @@
               type="button"
               class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium text-lark-text bg-white border border-lark-border rounded-lg hover:border-lark-blue hover:text-lark-blue hover:bg-blue-50/40 transition cursor-pointer"
             >
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
               <span>扫描全部 174 国</span>
             </button>
 
@@ -265,9 +236,6 @@
               disabled
               class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg border transition disabled:opacity-45 disabled:cursor-not-allowed bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100/80 cursor-pointer"
             >
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-              </svg>
               <span>重试超时国家</span>
               <span id="retryTimeoutsBadge" class="px-1.5 py-0.2 rounded-full text-[11px] font-semibold bg-amber-600 text-white tabular-nums">0</span>
             </button>
@@ -277,10 +245,7 @@
               type="button"
               class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium text-lark-text bg-white border border-lark-border rounded-lg hover:bg-gray-50 transition cursor-pointer"
             >
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-              </svg>
-              <span>导出排行榜 CSV</span>
+              <span>导出全维对比 CSV</span>
             </button>
           </div>
 
@@ -297,10 +262,7 @@
               type="button"
               class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium text-lark-blue bg-blue-50/70 border border-blue-200/80 rounded-lg hover:bg-blue-100/70 transition cursor-pointer"
             >
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-              </svg>
-              <span>添加自定义竞品</span>
+              <span>+ 添加自定义竞品</span>
             </button>
           </div>
         </div>
@@ -321,34 +283,14 @@
               class="flex-1 px-3 py-1.5 text-sm bg-white border border-lark-border rounded-lg focus:outline-none focus:border-lark-blue focus:ring-2 focus:ring-blue-100"
             />
             <div class="flex items-center gap-2 shrink-0">
-              <button
-                id="confirmAddCompBtn"
-                type="button"
-                class="px-3.5 py-1.5 text-sm font-medium text-white bg-lark-blue rounded-lg hover:bg-lark-blueHover transition cursor-pointer"
-              >
+              <button id="confirmAddCompBtn" type="button" class="px-3.5 py-1.5 text-sm font-medium text-white bg-lark-blue rounded-lg hover:bg-lark-blueHover transition cursor-pointer">
                 确认添加
               </button>
-              <button
-                id="cancelAddCompBtn"
-                type="button"
-                class="px-3 py-1.5 text-sm font-medium text-lark-sub bg-white border border-lark-border rounded-lg hover:bg-gray-50 transition cursor-pointer"
-              >
+              <button id="cancelAddCompBtn" type="button" class="px-3 py-1.5 text-sm font-medium text-lark-sub bg-white border border-lark-border rounded-lg hover:bg-gray-50 transition cursor-pointer">
                 取消
               </button>
             </div>
           </div>
-        </div>
-
-        <!-- 竞品买断付费榜温馨提示条（仅在选中 Top Paid 买断榜且无上榜时显示） -->
-        <div id="topPaidHintBanner" class="hidden px-4 py-2.5 bg-amber-50/80 border-b border-amber-200/80 flex items-center justify-between gap-2 text-xs text-amber-800">
-          <span>提示：主流短剧 App 均为「免费下载 + 内购充值」模式，通常不会出现在买断制付费榜 (Top Paid)。查看短剧变现排行建议切换至「内购畅销 (Grossing)」。</span>
-          <button
-            type="button"
-            onclick="switchFeedType('topgrossingapplications')"
-            class="px-2.5 py-1 rounded-md bg-amber-600 text-white font-medium hover:bg-amber-700 shrink-0 cursor-pointer"
-          >
-            切回畅销榜
-          </button>
         </div>
 
         <!-- 竞品排行榜对比表格 -->
@@ -356,7 +298,7 @@
           <table class="w-full text-left border-collapse">
             <thead>
               <tr class="border-b border-lark-border bg-gray-50/60 text-xs font-medium text-lark-sub select-none">
-                <th class="py-3 pl-4 sm:pl-5 pr-2 whitespace-nowrap w-16">名次</th>
+                <th class="py-3 pl-4 sm:pl-5 pr-2 whitespace-nowrap w-14">名次</th>
                 <th class="py-3 px-3 whitespace-nowrap">竞品 App</th>
                 <th class="py-3 px-3 whitespace-nowrap">最佳排名</th>
                 <th class="py-3 px-3 whitespace-nowrap">上榜覆盖</th>
@@ -365,20 +307,58 @@
                 <th class="py-3 pl-3 pr-4 sm:pr-5 whitespace-nowrap text-right">操作</th>
               </tr>
             </thead>
-            <tbody id="overviewTableBody" class="divide-y divide-lark-border/70 text-sm">
-              <!-- 动态渲染竞品排行榜行 -->
-            </tbody>
+            <tbody id="overviewTableBody" class="divide-y divide-lark-border/70 text-sm"></tbody>
           </table>
         </div>
       </div>
     </div>
 
     <!-- ====================================================================== -->
-    <!-- 视图 2：单国 Top 100 实时大盘 (Single Country Live Top 100 Chart)       -->
+    <!-- 视图 2：竞品横向对比 & 买量情报入口 (Horizontal Benchmark & UA Links)   -->
+    <!-- ====================================================================== -->
+    <div id="sectionCompare" class="hidden space-y-3.5">
+      <div class="bg-white rounded-xl border border-lark-border shadow-2xs overflow-hidden">
+        <div class="p-4 sm:p-5 border-b border-lark-border flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm sm:text-base font-semibold text-lark-text">
+              短剧竞品多维横向对比（变现剪刀差 · 口碑规模 · 发版频率 · 全球化语种 · 买量素材直达）
+            </h2>
+            <p class="text-xs text-lark-sub mt-0.5">
+              通过 Apple Lookup 批量接口实时提取产品硬指标，并结合 US「下载榜 vs 畅销榜名次差」诊断买量冲榜与内购变现效率。
+            </p>
+          </div>
+          <button
+            id="refreshBatchMetaBtn"
+            type="button"
+            class="px-3 py-1.5 text-xs sm:text-sm font-medium text-white bg-lark-blue rounded-lg hover:bg-lark-blueHover transition shrink-0 cursor-pointer"
+          >
+            刷新横向对比指标
+          </button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-lark-border bg-gray-50/60 text-xs font-medium text-lark-sub select-none">
+                <th class="py-3 pl-4 sm:pl-5 pr-3 whitespace-nowrap">竞品 App / 发行商</th>
+                <th class="py-3 px-3 whitespace-nowrap">🇺🇸 US 双榜剪刀差（买量 vs 变现）</th>
+                <th class="py-3 px-3 whitespace-nowrap">🇺🇸 US 评分 & 评分数</th>
+                <th class="py-3 px-3 whitespace-nowrap">发版迭代节奏</th>
+                <th class="py-3 px-3 whitespace-nowrap">全球化多语言</th>
+                <th class="py-3 px-3 whitespace-nowrap">包体 / 分级</th>
+                <th class="py-3 pl-3 pr-4 sm:pr-5 whitespace-nowrap text-right">官方买量素材库直达</th>
+              </tr>
+            </thead>
+            <tbody id="compareTableBody" class="divide-y divide-lark-border/70 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====================================================================== -->
+    <!-- 视图 3：单国 Top 100 实时大盘 (Single Country Live Top 100 Chart)       -->
     <!-- ====================================================================== -->
     <div id="sectionCountry" class="hidden space-y-3.5">
-
-      <!-- 顶部核心 12 国快速胶囊 + 174 国下拉选择器 -->
       <div class="bg-white rounded-xl border border-lark-border p-3 sm:p-4 space-y-3">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div class="flex items-center gap-2 flex-wrap">
@@ -386,18 +366,13 @@
             <select
               id="countrySelectDropdown"
               class="px-2.5 py-1.5 text-xs sm:text-sm bg-white border border-lark-border rounded-lg focus:outline-none focus:border-lark-blue font-medium text-lark-text cursor-pointer"
-            >
-              <!-- 动态渲染 174 国选项 -->
-            </select>
+            ></select>
 
             <button
               id="refreshSingleCountryBtn"
               type="button"
               class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium text-white bg-lark-blue rounded-lg hover:bg-lark-blueHover transition cursor-pointer"
             >
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-              </svg>
               <span>刷新该国 Top 100</span>
             </button>
           </div>
@@ -407,13 +382,9 @@
           </div>
         </div>
 
-        <!-- 核心 12 国胶囊快捷栏 -->
-        <div id="coreCountryPills" class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
-          <!-- 动态渲染 12 国胶囊 -->
-        </div>
+        <div id="coreCountryPills" class="flex items-center gap-1.5 overflow-x-auto pb-0.5"></div>
       </div>
 
-      <!-- 单国 Top 100 榜单列表卡片 -->
       <div class="bg-white rounded-xl border border-lark-border shadow-2xs overflow-hidden">
         <div class="px-4 sm:px-5 py-3 bg-gray-50/60 border-b border-lark-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div class="flex flex-wrap items-center gap-2">
@@ -421,32 +392,21 @@
               🇺🇸 美国 (US) · 下载榜 Top 100
             </h2>
             <div class="inline-flex items-center p-0.5 bg-white border border-lark-border rounded-lg text-xs">
-              <button
-                id="countryFilterAllBtn"
-                type="button"
-                class="px-2.5 py-1 rounded-md font-medium transition cursor-pointer bg-blue-50 text-lark-blue"
-              >
+              <button id="countryFilterAllBtn" type="button" class="px-2.5 py-1 rounded-md font-medium transition cursor-pointer bg-blue-50 text-lark-blue">
                 全部 Top 100
               </button>
-              <button
-                id="countryFilterCompBtn"
-                type="button"
-                class="px-2.5 py-1 rounded-md font-medium transition cursor-pointer text-lark-sub hover:text-lark-text"
-              >
+              <button id="countryFilterCompBtn" type="button" class="px-2.5 py-1 rounded-md font-medium transition cursor-pointer text-lark-sub hover:text-lark-text">
                 仅看监控竞品
               </button>
             </div>
           </div>
 
           <div class="relative w-full sm:w-60">
-            <svg class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
             <input
               id="countryAppSearchInput"
               type="text"
               placeholder="搜索榜单内 App 或开发商..."
-              class="w-full pl-9 pr-3 py-1.5 text-xs sm:text-sm bg-white border border-lark-border rounded-lg focus:outline-none focus:border-lark-blue focus:ring-2 focus:ring-blue-100"
+              class="w-full px-3 py-1.5 text-xs sm:text-sm bg-white border border-lark-border rounded-lg focus:outline-none focus:border-lark-blue focus:ring-2 focus:ring-blue-100"
             />
           </div>
         </div>
@@ -462,18 +422,12 @@
                 <th class="py-3 pl-3 pr-4 sm:pr-5 whitespace-nowrap text-right">监控操作</th>
               </tr>
             </thead>
-            <tbody id="countryTopTableBody" class="divide-y divide-lark-border/70 text-sm">
-              <!-- 动态渲染 #1 ~ #100 -->
-            </tbody>
+            <tbody id="countryTopTableBody" class="divide-y divide-lark-border/70 text-sm"></tbody>
           </table>
 
           <div id="countryEmptyState" class="hidden py-12 text-center space-y-2.5">
             <div id="countryEmptyText" class="text-sm text-lark-sub">该国当前榜单尚未拉取数据</div>
-            <button
-              id="countryEmptyFetchBtn"
-              type="button"
-              class="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs sm:text-sm font-medium text-white bg-lark-blue rounded-lg hover:bg-lark-blueHover transition cursor-pointer"
-            >
+            <button id="countryEmptyFetchBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs sm:text-sm font-medium text-white bg-lark-blue rounded-lg hover:bg-lark-blueHover transition cursor-pointer">
               立即拉取该国 Top 100 榜单
             </button>
           </div>
@@ -482,20 +436,14 @@
     </div>
 
     <!-- ====================================================================== -->
-    <!-- 视图 3：单品 174 国排名详情 (Single Competitor 174-Country Detail)      -->
+    <!-- 视图 4：单品 174 国排名详情 (Single Competitor 174-Country Detail)      -->
     <!-- ====================================================================== -->
     <div id="sectionDetail" class="hidden space-y-3.5">
-
-      <!-- 顶部横向竞品胶囊切换条 -->
       <div class="bg-white rounded-xl border border-lark-border p-2.5 sm:p-3">
-        <div id="detailCompSwitcher" class="flex items-center gap-2 overflow-x-auto pb-0.5">
-          <!-- 动态渲染竞品切换胶囊 -->
-        </div>
+        <div id="detailCompSwitcher" class="flex items-center gap-2 overflow-x-auto pb-0.5"></div>
       </div>
 
-      <!-- 单品 174 国详情主卡片 -->
       <div class="bg-white rounded-xl border border-lark-border shadow-2xs overflow-hidden">
-        <!-- App 元数据头 + 批量操作 -->
         <div class="p-4 sm:p-5 border-b border-lark-border flex flex-col md:flex-row md:items-center justify-between gap-3.5">
           <div class="flex items-center gap-3 min-w-0">
             <img
@@ -516,40 +464,22 @@
           </div>
 
           <div class="flex flex-wrap items-center gap-2 shrink-0">
-            <button
-              id="detailScanCoreBtn"
-              type="button"
-              class="px-3 py-1.5 text-xs sm:text-sm font-medium text-white bg-lark-blue rounded-lg hover:bg-lark-blueHover transition cursor-pointer"
-            >
+            <button id="detailScanCoreBtn" type="button" class="px-3 py-1.5 text-xs sm:text-sm font-medium text-white bg-lark-blue rounded-lg hover:bg-lark-blueHover transition cursor-pointer">
               核心 12 国
             </button>
-            <button
-              id="detailScanAllBtn"
-              type="button"
-              class="px-3 py-1.5 text-xs sm:text-sm font-medium text-lark-text bg-white border border-lark-border rounded-lg hover:border-lark-blue hover:text-lark-blue transition cursor-pointer"
-            >
+            <button id="detailScanAllBtn" type="button" class="px-3 py-1.5 text-xs sm:text-sm font-medium text-lark-text bg-white border border-lark-border rounded-lg hover:border-lark-blue hover:text-lark-blue transition cursor-pointer">
               全部 174 国
             </button>
-            <button
-              id="detailScanUncheckedBtn"
-              type="button"
-              class="px-3 py-1.5 text-xs sm:text-sm font-medium text-lark-text bg-white border border-lark-border rounded-lg hover:bg-gray-50 transition cursor-pointer"
-            >
+            <button id="detailScanUncheckedBtn" type="button" class="px-3 py-1.5 text-xs sm:text-sm font-medium text-lark-text bg-white border border-lark-border rounded-lg hover:bg-gray-50 transition cursor-pointer">
               仅扫未检测
             </button>
-            <button
-              id="detailRetryTimeoutBtn"
-              type="button"
-              disabled
-              class="inline-flex items-center gap-1 px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg border transition disabled:opacity-45 disabled:cursor-not-allowed bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100/80 cursor-pointer"
-            >
+            <button id="detailRetryTimeoutBtn" type="button" disabled class="inline-flex items-center gap-1 px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg border transition disabled:opacity-45 disabled:cursor-not-allowed bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100/80 cursor-pointer">
               <span>重试超时</span>
               <span id="detailRetryBadge" class="px-1.5 py-0.2 rounded-full text-[11px] font-semibold bg-amber-600 text-white tabular-nums">0</span>
             </button>
           </div>
         </div>
 
-        <!-- 6 态筛选标签 + 搜索框 -->
         <div class="px-4 sm:px-5 py-3 bg-gray-50/60 border-b border-lark-border flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div class="flex flex-wrap items-center gap-2" id="detailFilterWrap">
             <button data-dfilter="all" class="detail-filter-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition cursor-pointer bg-white text-lark-text border-lark-blue ring-2 ring-lark-blue/20">
@@ -557,12 +487,10 @@
               <span id="dCountAll" class="px-1.5 py-0.5 rounded bg-gray-100 font-semibold tabular-nums">174</span>
             </button>
             <button data-dfilter="top10" class="detail-filter-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition cursor-pointer bg-white text-amber-700 border-lark-border hover:bg-amber-50/60">
-              <span class="w-2 h-2 rounded-full bg-amber-500"></span>
               <span>Top 10</span>
               <span id="dCountTop10" class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 font-semibold tabular-nums">0</span>
             </button>
             <button data-dfilter="top100" class="detail-filter-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition cursor-pointer bg-white text-emerald-700 border-lark-border hover:bg-emerald-50/60">
-              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
               <span>Top 11-100</span>
               <span id="dCountTop100" class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-semibold tabular-nums">0</span>
             </button>
@@ -581,30 +509,22 @@
           </div>
 
           <div class="relative w-full lg:w-56">
-            <svg class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
             <input
               id="detailStoreSearchInput"
               type="text"
               placeholder="搜索国家或代码 (如 US)"
-              class="w-full pl-9 pr-3 py-1.5 text-xs sm:text-sm bg-white border border-lark-border rounded-lg focus:outline-none focus:border-lark-blue focus:ring-2 focus:ring-blue-100"
+              class="w-full px-3 py-1.5 text-xs sm:text-sm bg-white border border-lark-border rounded-lg focus:outline-none focus:border-lark-blue focus:ring-2 focus:ring-blue-100"
             />
           </div>
         </div>
 
-        <!-- 174 商店排名明细表 -->
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse">
             <thead>
               <tr class="border-b border-lark-border bg-gray-50/50 text-xs font-medium text-lark-sub select-none">
                 <th class="py-3 pl-4 sm:pl-5 pr-3 whitespace-nowrap">商店</th>
                 <th class="py-3 px-3 whitespace-nowrap">
-                  <button
-                    id="detailSortRankBtn"
-                    type="button"
-                    class="inline-flex items-center gap-1 hover:text-lark-text transition cursor-pointer font-medium"
-                  >
+                  <button id="detailSortRankBtn" type="button" class="inline-flex items-center gap-1 hover:text-lark-text transition cursor-pointer font-medium">
                     <span>当前榜单排名</span>
                     <span id="detailSortArrow" class="text-lark-blue font-semibold">↑</span>
                   </button>
@@ -616,9 +536,7 @@
                 <th class="py-3 pl-3 pr-4 sm:pr-5 whitespace-nowrap text-right">操作</th>
               </tr>
             </thead>
-            <tbody id="detailTableBody" class="divide-y divide-lark-border/70 text-sm">
-              <!-- 动态渲染 174 国明细 -->
-            </tbody>
+            <tbody id="detailTableBody" class="divide-y divide-lark-border/70 text-sm"></tbody>
           </table>
 
           <div id="detailEmptyState" class="hidden py-12 text-center text-sm text-lark-sub">
@@ -631,22 +549,21 @@
     <!-- 底部说明栏 -->
     <div class="px-1 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-1.5 text-[11px] text-lark-muted">
       <div>
-        数据源：Apple iTunes RSS Feed (<code class="px-1 py-0.5 rounded bg-gray-200/70 text-lark-sub">topfree / topgrossing / toppaid</code>) · Lark 内嵌参数：<code class="px-1 py-0.5 rounded bg-gray-200/70 text-lark-sub">?chart=free|grossing|paid&amp;genre=6016</code>
+        数据源：Apple iTunes RSS (<code class="px-1 py-0.5 rounded bg-gray-200/70 text-lark-sub">topfree / topgrossing</code>) + 批量 Lookup API · 支持 URL 参数：<code class="px-1 py-0.5 rounded bg-gray-200/70 text-lark-sub">?chart=free|grossing&amp;genre=6016|all&amp;tab=overview|compare|country|detail</code>
       </div>
       <div>
-        渐进超时重试：初始 6s → 超时每次 +3s（最多 6 次至 24s，第 3 次起自动启用备用 CORS 节点）
+        每日自然日缓存（北京时间） · 已剔除无短剧数据的冗余分类与买断榜
       </div>
     </div>
   </div>
 
-  <!-- 轻量 Toast 提示（严禁使用 alert） -->
-  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 px-4 py-2 rounded-lg bg-lark-text text-white text-xs sm:text-sm shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 z-50">
-  </div>
+  <!-- 轻量 Toast 提示 -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 px-4 py-2 rounded-lg bg-lark-text text-white text-xs sm:text-sm shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 z-50"></div>
 
   <script>
     /**
      * ============================================================================
-     * 1. 常量配置：7 款短剧核心竞品 + 榜单/分类配置 + 完整海外 174 商店（已排除 CN）
+     * 1. 核心常量：7 款短剧核心竞品 + 精简有效板块（仅娱乐榜 & App总榜）+ 174 国
      * ============================================================================
      */
     const DEFAULT_COMPETITORS = [
@@ -659,45 +576,30 @@
       { id: '6670430706', name: 'DramaWave - Dramas & Reels', shortName: 'DramaWave', isCustom: false }
     ];
 
-    // 榜单类型定义
+    // 仅保留真正有短剧数据的两个榜单：下载榜 & 付费畅销榜
     const FEED_CONFIG = {
       topfreeapplications: {
         key: 'topfreeapplications',
         shortParam: 'free',
-        group: 'download',
         title: '下载榜',
         fullTitle: '免费下载榜 (Top Free)'
       },
       topgrossingapplications: {
         key: 'topgrossingapplications',
         shortParam: 'grossing',
-        group: 'paid',
-        title: '付费榜(畅销)',
+        title: '付费畅销榜',
         fullTitle: '付费畅销榜 (Top Grossing)'
-      },
-      toppaidapplications: {
-        key: 'toppaidapplications',
-        shortParam: 'paid',
-        group: 'paid',
-        title: '付费榜(买断)',
-        fullTitle: '买断付费榜 (Top Paid)'
       }
     };
 
-    // 分类定义（默认 6016 娱乐榜，短剧主战场）
+    // 优化：仅保留有短剧数据的「娱乐榜」与「App 总榜」，彻底去掉无数据的其他分类
     const GENRES = [
       { id: '6016', name: '娱乐榜 (Entertainment)' },
-      { id: 'all',  name: '应用总榜 (All)' },
-      { id: '6005', name: '社交 (Social)' },
-      { id: '6018', name: '图书 (Books)' },
-      { id: '6008', name: '摄影与录像' },
-      { id: '6012', name: '生活 (Lifestyle)' }
+      { id: 'all',  name: 'App 总榜 (All Apps)' }
     ];
 
-    // 核心 12 国海外商店
     const CORE_OVERSEAS_CODES = ['US', 'JP', 'KR', 'TW', 'HK', 'SG', 'GB', 'DE', 'FR', 'AU', 'CA', 'BR'];
 
-    // 完整 174 个海外 Apple App Store 商店（严格排除 CN 中国大陆）
     const RAW_OVERSEAS_STOREFRONTS = `
       US|美国|🇺🇸, JP|日本|🇯🇵, KR|韩国|🇰🇷, TW|台湾|🇹🇼, HK|香港|🇭🇰,
       SG|新加坡|🇸🇬, GB|英国|🇬🇧, DE|德国|🇩🇪, FR|法国|🇫🇷, AU|澳大利亚|🇦🇺,
@@ -747,58 +649,60 @@
 
     const STORE_MAP = Object.fromEntries(OVERSEAS_STORES.map((s) => [s.code, s]));
 
-    // 渐进超时重试参数
     const INITIAL_TIMEOUT_MS = 6000;
     const RETRY_INCREMENT_MS = 3000;
     const MAX_RETRIES = 6;
     const RETRY_COOLDOWN_MS = 1000;
-
-    const STORAGE_KEY = 'shortdrama_ios_rankings_v1';
+    const STORAGE_KEY = 'shortdrama_ios_rankings_v2';
 
     /**
      * ============================================================================
-     * 2. 全局状态数据结构与本地持久化
+     * 2. 每日自然日缓存工具（北京时间 YYYY-MM-DD）与全局状态
      * ============================================================================
-     * chartBuckets[bucketKey][countryCode] 结构说明 (bucketKey = `${feedType}_${genreId}`)：
-     * {
-     *   status: 'unchecked' | 'checking' | 'retrying' | 'ok' | 'timeout',
-     *   prevStatus: 'unchecked',
-     *   lastCheckedAt: number | null,
-     *   retryAttempt: number,
-     *   retryWaitSec: number,
-     *   lastRetriesUsed: number,
-     *   top1App: { id, name } | null,
-     *   compRanks: { [appId]: { rank: number|null, prevRank: number|null } },
-     *   compHistory: { [appId]: Array<{ ts, rank }> }
-     * }
-     * 注：完整 Top 100 列表保存在内存 liveTop100Cache[bucketKey][countryCode]，核心国额外持久化最新一份。
      */
+    function getBeijingDateStr(ts = Date.now()) {
+      try {
+        return new Intl.DateTimeFormat('sv-SE', {
+          timeZone: 'Asia/Shanghai',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit'
+        }).format(new Date(ts));
+      } catch (e) {
+        const d = new Date(ts + 8 * 3600 * 1000);
+        return d.toISOString().slice(0, 10);
+      }
+    }
+
+    function isCachedToday(ts) {
+      if (!ts) return false;
+      return getBeijingDateStr(ts) === getBeijingDateStr(Date.now());
+    }
+
     let currentFeedType = 'topfreeapplications';
-    let lastPaidFeedType = 'topgrossingapplications'; // 记住用户上次选中的付费榜子模式
-    let currentGenreId = '6016';                      // 默认娱乐榜
-    let activeView = 'overview';                      // 'overview' | 'country' | 'detail'
+    let currentGenreId = '6016';
+    let activeView = 'overview'; // 'overview' | 'compare' | 'country' | 'detail'
 
     let competitors = [];
-    let appMetaCache = {};                            // { [appId]: { name, icon, developer } }
-    let chartBuckets = {};                            // { [bucketKey]: { [code]: CountryChartState } }
-    let liveTop100Cache = {};                         // { [bucketKey]: { [code]: Array<TopAppEntry> } }
+    let appMetaCache = {};       // 含横向对比全字段: name, icon, developer, bundleId, version, currentVersionReleaseDate, releaseDate, rating, ratingCount, curVerRating, langCount, fileSizeMB, advisory, releaseNotes
+    let metaLastFetchedAt = 0;
+    let chartBuckets = {};
+    let liveTop100Cache = {};
 
-    // 视图 2（单国 Top 100）状态
     let selectedCountry = 'US';
     let countryOnlyCompetitors = false;
     let countrySearchQuery = '';
 
-    // 视图 3（单品 174 国详情）状态
     let selectedAppId = '1636235979';
-    let detailFilter = 'all';                         // 'all' | 'top10' | 'top100' | 'unranked' | 'timeout' | 'unchecked'
+    let detailFilter = 'all';
     let detailSortAsc = true;
     let detailSearchQuery = '';
     let expandedHistoryCodes = new Set();
 
-    // 防限流并发队列（3 并发 / 240ms 间隔 / 支持平滑取消）
-    const MAX_CONCURRENCY = 3;
-    const DISPATCH_INTERVAL_MS = 240;
-    let taskQueue = [];                               // [{ bucketKey, feedType, genreId, code, key }]
+    // 提速并发队列（5 并发 / 140ms 间隔）
+    const MAX_CONCURRENCY = 5;
+    const DISPATCH_INTERVAL_MS = 140;
+    let taskQueue = [];
     let queuedKeys = new Set();
     let activeCount = 0;
     let batchTotal = 0;
@@ -841,7 +745,7 @@
     function loadPersistedState() {
       let saved = null;
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('shortdrama_ios_rankings_v1');
         if (raw) saved = JSON.parse(raw);
       } catch (e) {}
 
@@ -852,6 +756,7 @@
       ];
 
       appMetaCache = (saved && saved.appMetaCache) ? saved.appMetaCache : {};
+      metaLastFetchedAt = (saved && saved.metaLastFetchedAt) ? saved.metaLastFetchedAt : 0;
       liveTop100Cache = (saved && saved.coreTop100Cache) ? saved.coreTop100Cache : {};
 
       const savedBuckets = (saved && saved.chartBuckets) ? saved.chartBuckets : {};
@@ -901,21 +806,20 @@
           if (Object.keys(sub).length > 0) compactBuckets[bKey] = sub;
         });
 
-        // 仅持久化当前选中维度下核心 12 国的 Top 100 精简列表，防止超出 localStorage 5MB 限制
         const coreTop100Cache = {};
-        const curKey = getBucketKey();
-        if (liveTop100Cache[curKey]) {
-          coreTop100Cache[curKey] = {};
+        Object.keys(liveTop100Cache).forEach((bKey) => {
+          coreTop100Cache[bKey] = {};
           CORE_OVERSEAS_CODES.forEach((c) => {
-            if (liveTop100Cache[curKey][c]) {
-              coreTop100Cache[curKey][c] = liveTop100Cache[curKey][c];
+            if (liveTop100Cache[bKey][c]) {
+              coreTop100Cache[bKey][c] = liveTop100Cache[bKey][c];
             }
           });
-        }
+        });
 
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
           customCompetitors: competitors.filter((c) => c.isCustom),
           appMetaCache,
+          metaLastFetchedAt,
           chartBuckets: compactBuckets,
           coreTop100Cache
         }));
@@ -924,7 +828,88 @@
 
     /**
      * ============================================================================
-     * 3. Apple RSS 榜单直连请求 + JSONP 图标补全 + 渐进超时重试（6s -> +3s×6）
+     * 3. 批量 Lookup 横向对比元数据拉取（1 次 JSONP 请求拿齐全部竞品硬指标）
+     * ============================================================================
+     */
+    function fetchAllCompetitorsBatchMeta(force = false) {
+      const hasAllRichMeta = competitors.every((c) => appMetaCache[c.id] && typeof appMetaCache[c.id].langCount === 'number');
+      if (!force && hasAllRichMeta && isCachedToday(metaLastFetchedAt)) {
+        return;
+      }
+
+      const idsStr = competitors.map((c) => c.id).join(',');
+      if (!idsStr) return;
+
+      const startTs = Date.now();
+      const cbName = `itunes_batch_${startTs}_${Math.floor(Math.random() * 99999)}`;
+      const script = document.createElement('script');
+      let done = false;
+
+      const cleanup = () => {
+        try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+        if (script.parentNode) script.parentNode.removeChild(script);
+      };
+
+      const timer = setTimeout(() => {
+        if (done) return;
+        done = true;
+        cleanup();
+      }, 10000);
+
+      window[cbName] = (res) => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        cleanup();
+
+        if (res && Array.isArray(res.results)) {
+          res.results.forEach((info) => {
+            const id = String(info.trackId || '');
+            if (!id) return;
+            const comp = competitors.find((c) => c.id === id);
+            const bytes = Number(info.fileSizeBytes || 0);
+            appMetaCache[id] = {
+              name: info.trackName || (comp ? comp.name : `App ${id}`),
+              icon: info.artworkUrl100 || info.artworkUrl60 || '',
+              developer: info.sellerName || info.artistName || '',
+              bundleId: info.bundleId || '',
+              version: info.version || '',
+              currentVersionReleaseDate: info.currentVersionReleaseDate || '',
+              releaseDate: info.releaseDate || '',
+              rating: typeof info.averageUserRating === 'number' ? info.averageUserRating : null,
+              ratingCount: typeof info.userRatingCount === 'number' ? info.userRatingCount : 0,
+              curVerRating: typeof info.averageUserRatingForCurrentVersion === 'number' ? info.averageUserRatingForCurrentVersion : null,
+              langCount: Array.isArray(info.languageCodesISO2A) ? info.languageCodesISO2A.length : 0,
+              langsSample: Array.isArray(info.languageCodesISO2A) ? info.languageCodesISO2A.slice(0, 6).join(', ') : '',
+              fileSizeMB: bytes > 0 ? (bytes / (1024 * 1024)).toFixed(1) : null,
+              advisory: info.contentAdvisoryRating || '',
+              releaseNotes: info.releaseNotes || ''
+            };
+            if (comp && comp.isCustom && comp.name.startsWith('App ')) {
+              comp.name = appMetaCache[id].name;
+              comp.shortName = comp.name.split(/[-–—:|]/)[0].trim().slice(0, 14) || comp.name;
+            }
+          });
+          metaLastFetchedAt = Date.now();
+          savePersistedState();
+          renderAll();
+        }
+      };
+
+      script.onerror = () => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        cleanup();
+      };
+
+      script.src = `https://itunes.apple.com/lookup?id=${encodeURIComponent(idsStr)}&country=us&callback=${cbName}&_t=${startTs}`;
+      document.body.appendChild(script);
+    }
+
+    /**
+     * ============================================================================
+     * 4. Apple RSS 榜单请求与渐进超时重试
      * ============================================================================
      */
     function buildAppleRssUrl(countryCode, feedType, genreId) {
@@ -936,9 +921,8 @@
     }
 
     function parseAppleRssEntries(json) {
-      if (!json || !json.feed) return [];
+      if (!json || !json.feed || !json.feed.entry) return [];
       const rawEntry = json.feed.entry;
-      if (!rawEntry) return [];
       const arr = Array.isArray(rawEntry) ? rawEntry : [rawEntry];
 
       return arr.map((item, idx) => {
@@ -958,25 +942,13 @@
           storeUrl = item.link.attributes.href;
         }
 
-        return {
-          rank: idx + 1,
-          id: String(id),
-          name,
-          artist,
-          category,
-          price,
-          icon,
-          storeUrl
-        };
+        return { rank: idx + 1, id: String(id), name, artist, category, price, icon, storeUrl };
       }).filter((e) => e.id);
     }
 
     function trackedDelay(ms, runToken) {
       return new Promise((resolve) => {
-        if (runToken !== queueRunToken) {
-          resolve(false);
-          return;
-        }
+        if (runToken !== queueRunToken) { resolve(false); return; }
         const id = setTimeout(() => {
           activeTimers.delete(id);
           resolve(runToken === queueRunToken);
@@ -986,163 +958,71 @@
     }
 
     async function fetchRssOnce(targetUrl, timeoutMs, useBackupProxy, runToken) {
-      if (runToken !== queueRunToken) {
-        return { status: 'aborted', entries: [] };
-      }
+      if (runToken !== queueRunToken) return { status: 'aborted', entries: [] };
 
       const controller = new AbortController();
       activeControllers.add(controller);
-      let timedOut = false;
 
-      const timerId = setTimeout(() => {
-        timedOut = true;
-        controller.abort();
-      }, timeoutMs);
+      const timerId = setTimeout(() => controller.abort(), timeoutMs);
       activeTimers.add(timerId);
 
-      // 注意：直连 Apple RSS 严禁附带自定义请求头，避免触发 CORS OPTIONS 预检
       const finalUrl = useBackupProxy
         ? `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`
         : targetUrl;
 
       try {
-        const resp = await fetch(finalUrl, {
-          method: 'GET',
-          signal: controller.signal
-        });
-
+        const resp = await fetch(finalUrl, { method: 'GET', signal: controller.signal });
         clearTimeout(timerId);
         activeTimers.delete(timerId);
         activeControllers.delete(controller);
 
-        if (runToken !== queueRunToken) {
-          return { status: 'aborted', entries: [] };
-        }
-
-        // 部分极小国家可能某个细分类无榜单返回 404/400 且返回空 JSON，若为 429/5xx 则需重试
-        if (resp.status === 429 || resp.status >= 500) {
-          return { status: 'retryable', reason: `HTTP ${resp.status}` };
-        }
-        if (resp.status === 404) {
-          return { status: 'ok', entries: [] };
-        }
-        if (!resp.ok) {
-          return { status: 'retryable', reason: `HTTP ${resp.status}` };
-        }
+        if (runToken !== queueRunToken) return { status: 'aborted', entries: [] };
+        if (resp.status === 429 || resp.status >= 500) return { status: 'retryable' };
+        if (resp.status === 404) return { status: 'ok', entries: [] };
+        if (!resp.ok) return { status: 'retryable' };
 
         const text = await resp.text();
-        if (!text || !text.trim()) {
-          return { status: 'ok', entries: [] };
-        }
+        if (!text || !text.trim()) return { status: 'ok', entries: [] };
 
         const json = JSON.parse(text);
-        if (!json || typeof json !== 'object' || !json.feed) {
-          return { status: 'retryable', reason: 'JSON 结构异常' };
-        }
+        if (!json || typeof json !== 'object' || !json.feed) return { status: 'retryable' };
 
-        const entries = parseAppleRssEntries(json);
-        return { status: 'ok', entries };
+        return { status: 'ok', entries: parseAppleRssEntries(json) };
       } catch (err) {
         clearTimeout(timerId);
         activeTimers.delete(timerId);
         activeControllers.delete(controller);
-
-        if (runToken !== queueRunToken) {
-          return { status: 'aborted', entries: [] };
-        }
-        return {
-          status: 'retryable',
-          reason: timedOut ? `超时(${Math.round(timeoutMs / 1000)}s)` : '网络波动'
-        };
+        if (runToken !== queueRunToken) return { status: 'aborted', entries: [] };
+        return { status: 'retryable' };
       }
     }
 
     async function fetchRssWithProgressiveRetry(countryCode, feedType, genreId, runToken, onAttemptUpdate) {
       const targetUrl = buildAppleRssUrl(countryCode, feedType, genreId);
-
       for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
-        if (runToken !== queueRunToken) {
-          return { status: 'aborted', entries: [], attempt };
-        }
-
+        if (runToken !== queueRunToken) return { status: 'aborted', entries: [], attempt };
         const timeoutMs = INITIAL_TIMEOUT_MS + attempt * RETRY_INCREMENT_MS;
         const timeoutSec = Math.round(timeoutMs / 1000);
-        // 前 3 次直连 Apple 官方 CORS，第 3 次重试起交替启用备用 CORS 节点防个别网络阻断
         const useBackupProxy = attempt >= 3 && (attempt % 2 === 1);
 
         if (attempt > 0) {
           if (onAttemptUpdate) onAttemptUpdate(attempt, timeoutSec, useBackupProxy);
           const ok = await trackedDelay(RETRY_COOLDOWN_MS, runToken);
           if (!ok) return { status: 'aborted', entries: [], attempt };
-        } else {
-          if (onAttemptUpdate) onAttemptUpdate(0, timeoutSec, false);
+        } else if (onAttemptUpdate) {
+          onAttemptUpdate(0, timeoutSec, false);
         }
 
         const res = await fetchRssOnce(targetUrl, timeoutMs, useBackupProxy, runToken);
-        if (res.status === 'aborted') {
-          return { status: 'aborted', entries: [], attempt };
-        }
-        if (res.status === 'ok') {
-          return { status: 'ok', entries: res.entries, attempt };
-        }
+        if (res.status === 'aborted') return { status: 'aborted', entries: [], attempt };
+        if (res.status === 'ok') return { status: 'ok', entries: res.entries, attempt };
       }
-
       return { status: 'timeout', entries: [], attempt: MAX_RETRIES };
-    }
-
-    // 使用 JSONP 拉取所有监控竞品的官方高清图标与真实名称
-    function fetchCompetitorMetadataJsonp(comp) {
-      const startTs = Date.now();
-      const cbName = `itunes_meta_${comp.id}_${startTs}_${Math.floor(Math.random() * 99999)}`;
-      const script = document.createElement('script');
-      let done = false;
-
-      const cleanup = () => {
-        try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
-        if (script.parentNode) script.parentNode.removeChild(script);
-      };
-
-      const timer = setTimeout(() => {
-        if (done) return;
-        done = true;
-        cleanup();
-      }, 8000);
-
-      window[cbName] = (res) => {
-        if (done) return;
-        done = true;
-        clearTimeout(timer);
-        cleanup();
-        if (res && res.resultCount > 0 && res.results && res.results[0]) {
-          const info = res.results[0];
-          appMetaCache[comp.id] = {
-            name: info.trackName || comp.name,
-            icon: info.artworkUrl100 || info.artworkUrl60 || '',
-            developer: info.sellerName || info.artistName || ''
-          };
-          if (comp.isCustom && comp.name.startsWith('App ')) {
-            comp.name = appMetaCache[comp.id].name;
-            comp.shortName = comp.name.split(/[-–—:|]/)[0].trim().slice(0, 14) || comp.name;
-          }
-          savePersistedState();
-          renderAll();
-        }
-      };
-
-      script.onerror = () => {
-        if (done) return;
-        done = true;
-        clearTimeout(timer);
-        cleanup();
-      };
-
-      script.src = `https://itunes.apple.com/lookup?id=${encodeURIComponent(comp.id)}&country=us&callback=${cbName}`;
-      document.body.appendChild(script);
     }
 
     /**
      * ============================================================================
-     * 4. 榜单扫描队列与竞品名次实时匹配更新
+     * 5. 队列调度与数据落盘
      * ============================================================================
      */
     function applyEntriesToBucketCountry(bucketKey, countryCode, entries, attemptsUsed) {
@@ -1150,9 +1030,7 @@
       const rec = chartBuckets[bucketKey][countryCode];
       const nowTs = Date.now();
 
-      // 缓存该国完整 Top 100
       liveTop100Cache[bucketKey][countryCode] = entries;
-
       rec.status = 'ok';
       rec.prevStatus = 'ok';
       rec.lastCheckedAt = nowTs;
@@ -1160,17 +1038,14 @@
       rec.lastRetriesUsed = attemptsUsed || 0;
       rec.top1App = entries.length > 0 ? { id: entries[0].id, name: entries[0].name } : null;
 
-      // 建立当前榜单 ID -> Entry 索引
       const entryById = new Map();
       entries.forEach((e) => {
         entryById.set(String(e.id), e);
-        // 若榜单中恰好包含某监控竞品且本地还没图标，顺便补充图标
         if (competitors.some((c) => c.id === String(e.id)) && !appMetaCache[e.id] && e.icon) {
           appMetaCache[e.id] = { name: e.name, icon: e.icon, developer: e.artist };
         }
       });
 
-      // 更新全部监控竞品在该国的名次与升降变化
       competitors.forEach((comp) => {
         const matched = entryById.get(String(comp.id));
         const newRank = matched ? matched.rank : null;
@@ -1188,7 +1063,6 @@
       });
     }
 
-    // 当用户从“单国 Top 100”一键将某新 App 加入监控时，利用已缓存的各国 Top 100 立即回填它的名次
     function backfillCompetitorFromCachedTop100(appId) {
       Object.keys(liveTop100Cache).forEach((bKey) => {
         ensureBucketState(bKey);
@@ -1244,6 +1118,7 @@
           batchDone = 0;
           currentScanningLabel = '';
           updateProgressUI();
+          renderDailyCacheBadge();
         }
         return;
       }
@@ -1288,10 +1163,7 @@
         rec.retryWaitSec = waitSec;
         if (attempt > 0) {
           rec.status = 'retrying';
-          currentScanningLabel = `${storeLabel}（超时重试 ${attempt}/${MAX_RETRIES}，等待 ${waitSec}s${isProxy ? '·备用节点' : ''}）`;
-        } else {
-          rec.status = 'checking';
-          currentScanningLabel = `${storeLabel} · ${feedMeta ? feedMeta.title : feedType}`;
+          currentScanningLabel = `${storeLabel}（重试 ${attempt}/${MAX_RETRIES}，等待 ${waitSec}s${isProxy ? '·备用节点' : ''}）`;
         }
         updateProgressUI();
         renderAll();
@@ -1321,15 +1193,10 @@
       queueRunToken++;
       taskQueue = [];
       queuedKeys.clear();
-      if (dispatchTimer) {
-        clearTimeout(dispatchTimer);
-        dispatchTimer = null;
-      }
+      if (dispatchTimer) { clearTimeout(dispatchTimer); dispatchTimer = null; }
       activeTimers.forEach((id) => clearTimeout(id));
       activeTimers.clear();
-      activeControllers.forEach((c) => {
-        try { c.abort(); } catch (e) {}
-      });
+      activeControllers.forEach((c) => { try { c.abort(); } catch (e) {} });
       activeControllers.clear();
 
       Object.keys(chartBuckets).forEach((bKey) => {
@@ -1347,7 +1214,7 @@
       currentScanningLabel = '';
       updateProgressUI();
       renderAll();
-      showToast('已停止全部榜单扫描任务');
+      showToast('已停止扫描队列');
     }
 
     function updateProgressUI() {
@@ -1360,7 +1227,7 @@
       if (remaining > 0 && batchTotal > 0) {
         wrap.classList.remove('hidden');
         const percent = Math.min(100, Math.round((batchDone / batchTotal) * 100));
-        text.textContent = `正在拉取榜单：${currentScanningLabel || '准备中'}（已完成 ${batchDone} / ${batchTotal} 国，剩余 ${remaining}）`;
+        text.textContent = `正在拉取榜单：${currentScanningLabel || '准备中'}（已完成 ${batchDone} / ${batchTotal}，剩余 ${remaining}）`;
         pct.textContent = `${percent}%`;
         fill.style.width = `${percent}%`;
       } else {
@@ -1370,26 +1237,35 @@
 
     /**
      * ============================================================================
-     * 5. 统计聚合与格式化辅助函数
+     * 6. 统计计算与渲染函数
      * ============================================================================
      */
     function getCompetitorMeta(comp) {
-      const m = appMetaCache[comp.id];
+      const m = appMetaCache[comp.id] || {};
       const initials = (comp.shortName || 'DR').slice(0, 2).toUpperCase();
       return {
-        name: (m && m.name) ? m.name : comp.name,
+        name: m.name || comp.name,
         shortName: comp.shortName || comp.name.split(/[-–—:|]/)[0].trim().slice(0, 14),
-        icon: (m && m.icon) ? m.icon : `https://placehold.co/48x48/EBF2FF/3370FF?text=${encodeURIComponent(initials)}`,
-        developer: (m && m.developer) ? m.developer : ''
+        icon: m.icon || `https://placehold.co/48x48/EBF2FF/3370FF?text=${encodeURIComponent(initials)}`,
+        developer: m.developer || '',
+        bundleId: m.bundleId || '',
+        version: m.version || '',
+        currentVersionReleaseDate: m.currentVersionReleaseDate || '',
+        rating: typeof m.rating === 'number' ? m.rating : null,
+        ratingCount: m.ratingCount || 0,
+        curVerRating: typeof m.curVerRating === 'number' ? m.curVerRating : null,
+        langCount: m.langCount || 0,
+        langsSample: m.langsSample || '',
+        fileSizeMB: m.fileSizeMB || null,
+        advisory: m.advisory || '',
+        releaseNotes: m.releaseNotes || ''
       };
     }
 
     function getCounterpartFeedType() {
-      // 下载榜的对照榜为内购畅销付费榜；付费榜的对照榜为免费下载榜
       return currentFeedType === 'topfreeapplications' ? 'topgrossingapplications' : 'topfreeapplications';
     }
 
-    // 计算某款竞品在指定榜单维度下的全球表现统计
     function computeCompetitorRankingStats(appId, feedType = currentFeedType, genreId = currentGenreId) {
       const bKey = getBucketKey(feedType, genreId);
       ensureBucketState(bKey);
@@ -1419,23 +1295,20 @@
         }
       });
 
-      const avgRank = top100Count > 0 ? (rankSum / top100Count) : null;
       return {
         bestRank,
         bestCountry,
         bestDelta,
         top10Count,
         top100Count,
-        avgRank
+        avgRank: top100Count > 0 ? (rankSum / top100Count) : null
       };
     }
 
     function getBucketScanCoverage(bucketKey = getBucketKey()) {
       ensureBucketState(bucketKey);
       const map = chartBuckets[bucketKey];
-      let okCount = 0;
-      let timeoutCount = 0;
-      let uncheckedCount = 0;
+      let okCount = 0, timeoutCount = 0, uncheckedCount = 0;
       const timeoutCodes = [];
 
       OVERSEAS_STORES.forEach((s) => {
@@ -1445,13 +1318,7 @@
         else if (st === 'unchecked') uncheckedCount++;
       });
 
-      return {
-        total: OVERSEAS_STORES.length,
-        okCount,
-        timeoutCount,
-        uncheckedCount,
-        timeoutCodes
-      };
+      return { total: OVERSEAS_STORES.length, okCount, timeoutCount, uncheckedCount, timeoutCodes };
     }
 
     function formatRelativeTime(ts) {
@@ -1473,10 +1340,15 @@
       return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
     }
 
+    function formatCompactCount(num) {
+      if (!num || num <= 0) return '0';
+      if (num >= 10000) return `${(num / 10000).toFixed(1)}万`;
+      if (num >= 1000) return `${(num / 1000).toFixed(1)}K`;
+      return String(num);
+    }
+
     function renderRankPillHtml(rank, delta = null) {
-      if (typeof rank !== 'number') {
-        return `<span class="text-xs text-lark-muted">未进前100</span>`;
-      }
+      if (typeof rank !== 'number') return `<span class="text-xs text-lark-muted">未进前100</span>`;
       let cls = 'bg-slate-100 text-lark-text border-slate-200';
       if (rank === 1) cls = 'bg-amber-50 text-amber-700 border-amber-300 font-bold';
       else if (rank <= 3) cls = 'bg-amber-50/70 text-amber-700 border-amber-200 font-semibold';
@@ -1485,11 +1357,9 @@
 
       let deltaHtml = '';
       if (typeof delta === 'number' && delta !== 0) {
-        if (delta > 0) {
-          deltaHtml = `<span class="text-[11px] font-semibold text-emerald-600 tabular-nums">↑${delta}</span>`;
-        } else {
-          deltaHtml = `<span class="text-[11px] font-semibold text-rose-600 tabular-nums">↓${Math.abs(delta)}</span>`;
-        }
+        deltaHtml = delta > 0
+          ? `<span class="text-[11px] font-semibold text-emerald-600 tabular-nums">↑${delta}</span>`
+          : `<span class="text-[11px] font-semibold text-rose-600 tabular-nums">↓${Math.abs(delta)}</span>`;
       }
 
       return `
@@ -1500,48 +1370,42 @@
       `;
     }
 
-    /**
-     * ============================================================================
-     * 6. 渲染：顶部控制栏 + 三大核心视图
-     * ============================================================================
-     */
+    function renderDailyCacheBadge() {
+      const badge = document.getElementById('dailyCacheBadge');
+      const bKey = getBucketKey();
+      ensureBucketState(bKey);
+      const map = chartBuckets[bKey];
+      const todayCoreCount = CORE_OVERSEAS_CODES.filter((cc) => map[cc].status === 'ok' && isCachedToday(map[cc].lastCheckedAt)).length;
+      const todayStr = getBeijingDateStr();
+
+      if (activeCount + taskQueue.length > 0) {
+        badge.className = 'inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-blue-50 text-lark-blue border border-blue-200/70';
+        badge.textContent = `同步今日数据中 (${todayStr})`;
+      } else if (todayCoreCount === CORE_OVERSEAS_CODES.length) {
+        badge.className = 'inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/70';
+        badge.textContent = `已命中今日缓存 (${todayStr})`;
+      } else {
+        badge.className = 'inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200/70';
+        badge.textContent = `今日已缓存 ${todayCoreCount}/12 核心国`;
+      }
+    }
+
     function renderHeaderControls() {
       const isDownload = currentFeedType === 'topfreeapplications';
-      const btnDown = document.getElementById('chartBtnDownload');
-      const btnPaid = document.getElementById('chartBtnPaidGroup');
-      const subWrap = document.getElementById('paidSubModeWrap');
-      const paidLabel = document.getElementById('paidMainLabel');
-
-      btnDown.className = `inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer ${
+      document.getElementById('chartBtnDownload').className = `inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer ${
         isDownload ? 'bg-lark-blue text-white shadow-2xs' : 'text-lark-sub hover:text-lark-text'
       }`;
-      btnPaid.className = `inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer ${
+      document.getElementById('chartBtnGrossing').className = `inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer ${
         !isDownload ? 'bg-amber-600 text-white shadow-2xs' : 'text-lark-sub hover:text-lark-text'
       }`;
 
-      paidLabel.textContent = lastPaidFeedType === 'toppaidapplications'
-        ? '2. 付费榜 (买断制)'
-        : '2. 付费榜 (畅销营收)';
-
-      subWrap.classList.toggle('hidden', isDownload);
-      if (!isDownload) {
-        const isGrossing = currentFeedType === 'topgrossingapplications';
-        document.getElementById('subBtnGrossing').className = `px-2.5 py-1.5 rounded-md font-medium transition cursor-pointer ${
-          isGrossing ? 'bg-white text-amber-800 shadow-2xs' : 'text-amber-700/80 hover:text-amber-900'
-        }`;
-        document.getElementById('subBtnTopPaid').className = `px-2.5 py-1.5 rounded-md font-medium transition cursor-pointer ${
-          !isGrossing ? 'bg-white text-amber-800 shadow-2xs' : 'text-amber-700/80 hover:text-amber-900'
-        }`;
-      }
-
-      // 渲染分类胶囊
-      const genreHtml = GENRES.map((g) => {
+      document.getElementById('genreButtonsWrap').innerHTML = GENRES.map((g) => {
         const active = g.id === currentGenreId;
         return `
           <button
             type="button"
             onclick="switchGenre('${g.id}')"
-            class="px-2.5 py-1 rounded-md text-xs font-medium border transition shrink-0 cursor-pointer ${
+            class="px-3 py-1 rounded-md text-xs font-medium border transition shrink-0 cursor-pointer ${
               active
                 ? 'bg-lark-blue text-white border-lark-blue'
                 : 'bg-white text-lark-sub border-lark-border hover:text-lark-text hover:bg-gray-50'
@@ -1551,25 +1415,27 @@
           </button>
         `;
       }).join('');
-      document.getElementById('genreButtonsWrap').innerHTML = genreHtml;
 
-      // 二级视图切换样式
       const tabs = [
         { id: 'viewTabOverview', view: 'overview' },
+        { id: 'viewTabCompare',  view: 'compare' },
         { id: 'viewTabCountry',  view: 'country' },
         { id: 'viewTabDetail',   view: 'detail' }
       ];
       tabs.forEach((t) => {
         const el = document.getElementById(t.id);
         const active = activeView === t.view;
-        el.className = `px-3 py-1 rounded-md text-xs font-medium transition cursor-pointer ${
-          active ? 'bg-blue-50 text-lark-blue font-semibold' : 'text-lark-sub hover:text-lark-text'
+        el.className = `px-3 py-1 rounded-md text-xs transition cursor-pointer ${
+          active ? 'bg-blue-50 text-lark-blue font-semibold' : 'font-medium text-lark-sub hover:text-lark-text'
         }`;
       });
 
       document.getElementById('sectionOverview').classList.toggle('hidden', activeView !== 'overview');
+      document.getElementById('sectionCompare').classList.toggle('hidden', activeView !== 'compare');
       document.getElementById('sectionCountry').classList.toggle('hidden', activeView !== 'country');
       document.getElementById('sectionDetail').classList.toggle('hidden', activeView !== 'detail');
+
+      renderDailyCacheBadge();
     }
 
     // 视图 1：竞品排行总览
@@ -1583,13 +1449,12 @@
       const otherFeed = getCounterpartFeedType();
       const otherLabel = otherFeed === 'topgrossingapplications' ? '畅销' : '下载';
 
-      // 计算各竞品排行并按综合实力排序
-      const rankedList = competitors.map((comp) => {
-        const stats = computeCompetitorRankingStats(comp.id, currentFeedType, currentGenreId);
-        const otherStats = computeCompetitorRankingStats(comp.id, otherFeed, currentGenreId);
-        const meta = getCompetitorMeta(comp);
-        return { comp, meta, stats, otherStats };
-      });
+      const rankedList = competitors.map((comp) => ({
+        comp,
+        meta: getCompetitorMeta(comp),
+        stats: computeCompetitorRankingStats(comp.id, currentFeedType, currentGenreId),
+        otherStats: computeCompetitorRankingStats(comp.id, otherFeed, currentGenreId)
+      }));
 
       rankedList.sort((a, b) => {
         const ra = a.stats.bestRank !== null ? a.stats.bestRank : 9999;
@@ -1597,18 +1462,10 @@
         if (ra !== rb) return ra - rb;
         if (b.stats.top10Count !== a.stats.top10Count) return b.stats.top10Count - a.stats.top10Count;
         if (b.stats.top100Count !== a.stats.top100Count) return b.stats.top100Count - a.stats.top100Count;
-        const aa = a.stats.avgRank !== null ? a.stats.avgRank : 9999;
-        const ab = b.stats.avgRank !== null ? b.stats.avgRank : 9999;
-        return aa - ab;
+        return (a.stats.avgRank || 9999) - (b.stats.avgRank || 9999);
       });
 
-      // KPI 汇总
-      let appsInTop100 = 0;
-      let globalBestRank = null;
-      let globalBestLabel = '暂无上榜记录';
-      let sumTop10 = 0;
-      let sumTop100 = 0;
-
+      let appsInTop100 = 0, globalBestRank = null, globalBestLabel = '暂无上榜记录', sumTop10 = 0, sumTop100 = 0;
       rankedList.forEach(({ meta, stats }) => {
         if (stats.top100Count > 0) appsInTop100++;
         sumTop10 += stats.top10Count;
@@ -1620,8 +1477,7 @@
         }
       });
 
-      const genreShort = genreMeta.name.split(' ')[0];
-      document.getElementById('kpiChartTag').textContent = `${feedMeta.title} · ${genreShort}`;
+      document.getElementById('kpiChartTag').textContent = `${feedMeta.title} · ${genreMeta.name.split(' ')[0]}`;
       document.getElementById('kpiRankedApps').textContent = `${appsInTop100} / ${competitors.length}`;
       document.getElementById('kpiBestRank').textContent = globalBestRank !== null ? `#${globalBestRank}` : '—';
       document.getElementById('kpiBestRankSub').textContent = globalBestLabel;
@@ -1634,20 +1490,11 @@
         ? `已扫 ${cov.okCount}/174 (${cov.timeoutCount}超时)`
         : `已扫 ${cov.okCount} / ${cov.total} 国`;
 
-      const retryBtn = document.getElementById('retryTimeoutsBtn');
-      const retryBadge = document.getElementById('retryTimeoutsBadge');
-      retryBtn.disabled = cov.timeoutCount === 0;
-      retryBadge.textContent = cov.timeoutCount;
+      document.getElementById('retryTimeoutsBtn').disabled = cov.timeoutCount === 0;
+      document.getElementById('retryTimeoutsBadge').textContent = cov.timeoutCount;
 
-      // Top Paid 买断榜提示条
-      const showPaidHint = currentFeedType === 'toppaidapplications' && cov.okCount > 0 && appsInTop100 === 0;
-      document.getElementById('topPaidHintBanner').classList.toggle('hidden', !showPaidHint);
-
-      // 渲染竞品排行对比行
-      const rowsHtml = rankedList.map((item, idx) => {
-        const { comp, meta, stats, otherStats } = item;
+      document.getElementById('overviewTableBody').innerHTML = rankedList.map(({ comp, meta, stats, otherStats }, idx) => {
         const pos = idx + 1;
-
         let medalCls = 'bg-gray-100 text-lark-sub';
         if (stats.bestRank !== null) {
           if (pos === 1) medalCls = 'bg-amber-100 text-amber-800 border border-amber-300 font-bold';
@@ -1656,7 +1503,6 @@
           else medalCls = 'bg-blue-50 text-lark-blue font-semibold';
         }
 
-        // 最佳排名列
         let bestCellHtml = '<span class="text-xs text-lark-muted">—</span>';
         if (stats.bestRank !== null) {
           const st = STORE_MAP[stats.bestCountry];
@@ -1666,38 +1512,29 @@
                 ${renderRankPillHtml(stats.bestRank, stats.bestDelta)}
                 <span class="text-xs text-lark-sub">${st ? st.flag : ''}${stats.bestCountry}</span>
               </div>
-              ${
-                otherStats.bestRank !== null
-                  ? `<div class="text-[11px] text-lark-muted">${otherLabel}最佳: #${otherStats.bestRank} (${otherStats.bestCountry})</div>`
-                  : ''
-              }
+              ${otherStats.bestRank !== null ? `<div class="text-[11px] text-lark-muted">${otherLabel}最佳: #${otherStats.bestRank} (${otherStats.bestCountry})</div>` : ''}
             </div>
           `;
         } else if (cov.okCount > 0) {
           bestCellHtml = `
             <div class="space-y-0.5">
               <span class="text-xs text-lark-muted">未进 Top 100</span>
-              ${
-                otherStats.bestRank !== null
-                  ? `<div class="text-[11px] text-lark-blue">${otherLabel}最佳: #${otherStats.bestRank} (${otherStats.bestCountry})</div>`
-                  : ''
-              }
+              ${otherStats.bestRank !== null ? `<div class="text-[11px] text-lark-blue">${otherLabel}最佳: #${otherStats.bestRank} (${otherStats.bestCountry})</div>` : ''}
             </div>
           `;
         }
 
-        // 核心 12 国矩阵胶囊
         const matrixPills = CORE_OVERSEAS_CODES.map((cc) => {
           const st = STORE_MAP[cc];
           const cRec = map[cc];
           if (!cRec || cRec.status === 'unchecked') {
-            return `<button type="button" onclick="jumpToCountryChart('${cc}')" title="${st.name}: 未检测" class="px-1.5 py-0.5 rounded text-[11px] border border-dashed border-gray-200 text-gray-400 hover:border-lark-blue cursor-pointer tabular-nums">${cc} ·</button>`;
+            return `<button type="button" onclick="jumpToCountryChart('${cc}')" class="px-1.5 py-0.5 rounded text-[11px] border border-dashed border-gray-200 text-gray-400 hover:border-lark-blue cursor-pointer tabular-nums">${cc} ·</button>`;
           }
           if (cRec.status === 'checking' || cRec.status === 'retrying') {
             return `<span class="px-1.5 py-0.5 rounded text-[11px] bg-blue-50 text-lark-blue border border-blue-200 animate-pulse">${cc} …</span>`;
           }
           if (cRec.status === 'timeout') {
-            return `<button type="button" onclick="jumpToCountryChart('${cc}')" title="${st.name}: 超时" class="px-1.5 py-0.5 rounded text-[11px] bg-rose-50 text-rose-600 border border-rose-200 cursor-pointer">${cc} !</button>`;
+            return `<button type="button" onclick="jumpToCountryChart('${cc}')" class="px-1.5 py-0.5 rounded text-[11px] bg-rose-50 text-rose-600 border border-rose-200 cursor-pointer">${cc} !</button>`;
           }
           const r = cRec.compRanks[comp.id]?.rank;
           if (typeof r === 'number') {
@@ -1705,84 +1542,173 @@
             if (r <= 3) pCls = 'bg-amber-50 text-amber-800 border-amber-300 font-semibold';
             else if (r <= 10) pCls = 'bg-blue-50 text-lark-blue border-blue-200 font-semibold';
             else if (r <= 50) pCls = 'bg-emerald-50 text-emerald-700 border-emerald-200';
-            return `<button type="button" onclick="jumpToCountryChart('${cc}')" title="${st.flag}${st.name}: 第 ${r} 名（点击查看该国 Top 100）" class="px-1.5 py-0.5 rounded text-[11px] border ${pCls} hover:opacity-80 transition cursor-pointer tabular-nums">${st.flag}${cc} #${r}</button>`;
+            return `<button type="button" onclick="jumpToCountryChart('${cc}')" title="${st.flag}${st.name}: 第 ${r} 名" class="px-1.5 py-0.5 rounded text-[11px] border ${pCls} hover:opacity-80 transition cursor-pointer tabular-nums">${st.flag}${cc} #${r}</button>`;
           }
-          return `<button type="button" onclick="jumpToCountryChart('${cc}')" title="${st.flag}${st.name}: 未进前 100" class="px-1.5 py-0.5 rounded text-[11px] bg-gray-50 text-lark-muted border border-gray-200/80 hover:border-gray-300 cursor-pointer">${cc} —</button>`;
+          return `<button type="button" onclick="jumpToCountryChart('${cc}')" class="px-1.5 py-0.5 rounded text-[11px] bg-gray-50 text-lark-muted border border-gray-200/80 hover:border-gray-300 cursor-pointer">${cc} —</button>`;
         }).join('');
 
         return `
           <tr class="hover:bg-gray-50/80 transition-colors">
             <td class="py-3.5 pl-4 sm:pl-5 pr-2 whitespace-nowrap">
-              <span class="inline-flex items-center justify-center w-6 h-6 rounded-md text-xs tabular-nums ${medalCls}">
-                ${pos}
-              </span>
+              <span class="inline-flex items-center justify-center w-6 h-6 rounded-md text-xs tabular-nums ${medalCls}">${pos}</span>
             </td>
-
             <td class="py-3.5 px-3">
               <div class="flex items-center gap-3 min-w-[180px]">
-                <img
-                  src="${meta.icon}"
-                  alt="${meta.shortName}"
-                  onerror="this.src='https://placehold.co/48x48/E5E7EB/6B7280?text=APP'"
-                  class="w-9 h-9 rounded-lg border border-black/10 shrink-0 object-cover bg-white"
-                />
+                <img src="${meta.icon}" alt="${meta.shortName}" onerror="this.src='https://placehold.co/48x48/E5E7EB/6B7280?text=APP'" class="w-9 h-9 rounded-lg border border-black/10 shrink-0 object-cover bg-white" />
                 <div class="min-w-0">
                   <div class="font-medium text-lark-text text-sm truncate max-w-[195px]" title="${meta.name}">${meta.name}</div>
-                  <div class="text-[11px] font-mono text-lark-muted mt-0.5">ID: ${comp.id}</div>
+                  <div class="text-[11px] font-mono text-lark-muted mt-0.5">ID: ${comp.id}${meta.rating ? ` · 🇺🇸 ${meta.rating.toFixed(1)}★` : ''}</div>
                 </div>
               </div>
             </td>
-
             <td class="py-3.5 px-3 whitespace-nowrap">${bestCellHtml}</td>
-
             <td class="py-3.5 px-3 whitespace-nowrap">
               <div class="space-y-0.5 text-xs tabular-nums">
                 <div><span class="text-lark-sub">Top 10:</span> <span class="font-semibold text-lark-text">${stats.top10Count} 国</span></div>
                 <div><span class="text-lark-sub">Top 100:</span> <span class="font-semibold text-emerald-700">${stats.top100Count} 国</span></div>
               </div>
             </td>
-
             <td class="py-3.5 px-3 whitespace-nowrap text-center tabular-nums">
               ${stats.avgRank !== null ? `<span class="text-sm font-semibold text-lark-text">#${stats.avgRank.toFixed(1)}</span>` : '<span class="text-xs text-lark-muted">—</span>'}
             </td>
-
             <td class="py-3.5 px-3">
               <div class="flex flex-wrap items-center gap-1 max-w-md">${matrixPills}</div>
             </td>
-
             <td class="py-3.5 pl-3 pr-4 sm:pr-5 whitespace-nowrap text-right">
               <div class="inline-flex items-center justify-end gap-1.5">
-                <button
-                  type="button"
-                  onclick="openCompetitorDetail('${comp.id}')"
-                  class="px-2.5 py-1 rounded-lg text-xs font-medium text-lark-blue bg-blue-50/80 hover:bg-blue-100/80 transition cursor-pointer"
-                >
+                <button type="button" onclick="openCompetitorDetail('${comp.id}')" class="px-2.5 py-1 rounded-lg text-xs font-medium text-lark-blue bg-blue-50/80 hover:bg-blue-100/80 transition cursor-pointer">
                   174国详情
                 </button>
-                ${
-                  comp.isCustom
-                    ? `<button
-                         type="button"
-                         onclick="removeCustomCompetitor('${comp.id}')"
-                         title="移除该自定义竞品"
-                         class="p-1 rounded-lg text-lark-muted hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
-                       >
-                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                         </svg>
-                       </button>`
-                    : ''
-                }
+                ${comp.isCustom ? `<button type="button" onclick="removeCustomCompetitor('${comp.id}')" class="p-1 rounded-lg text-lark-muted hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer">✕</button>` : ''}
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // 视图 2：竞品横向对比 & 买量素材库入口
+    function renderCompareSection() {
+      const freeKey = getBucketKey('topfreeapplications', currentGenreId);
+      const grossKey = getBucketKey('topgrossingapplications', currentGenreId);
+      ensureBucketState(freeKey);
+      ensureBucketState(grossKey);
+
+      const rowsHtml = competitors.map((comp) => {
+        const meta = getCompetitorMeta(comp);
+        const usFree = chartBuckets[freeKey]['US']?.compRanks?.[comp.id]?.rank ?? null;
+        const usGross = chartBuckets[grossKey]['US']?.compRanks?.[comp.id]?.rank ?? null;
+
+        // 计算双榜剪刀差诊断（下载榜 vs 畅销榜）
+        let gapDiagnosis = `<span class="text-xs text-lark-muted">待同步双榜</span>`;
+        if (typeof usFree === 'number' || typeof usGross === 'number') {
+          const fTxt = typeof usFree === 'number' ? `#${usFree}` : '100+';
+          const gTxt = typeof usGross === 'number' ? `#${usGross}` : '100+';
+          let tagHtml = '';
+          const fVal = typeof usFree === 'number' ? usFree : 120;
+          const gVal = typeof usGross === 'number' ? usGross : 120;
+          const diff = fVal - gVal; // 正数说明畅销榜名次比下载榜更靠前（高ARPU变现强）
+
+          if (diff >= 5) {
+            tagHtml = `<span class="px-1.5 py-0.5 rounded text-[11px] font-medium bg-amber-50 text-amber-800 border border-amber-200">变现效率强 (+${diff})</span>`;
+          } else if (diff <= -5) {
+            tagHtml = `<span class="px-1.5 py-0.5 rounded text-[11px] font-medium bg-blue-50 text-lark-blue border border-blue-200">买量拉新期 (${diff})</span>`;
+          } else {
+            tagHtml = `<span class="px-1.5 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">买量变现均衡</span>`;
+          }
+
+          gapDiagnosis = `
+            <div class="space-y-1 tabular-nums">
+              <div class="text-xs"><span class="text-lark-sub">下载</span> <b class="text-lark-text">${fTxt}</b> <span class="text-gray-300 mx-1">|</span> <span class="text-lark-sub">畅销</span> <b class="text-amber-700">${gTxt}</b></div>
+              <div>${tagHtml}</div>
+            </div>
+          `;
+        }
+
+        // 发版迭代距今天数
+        let releaseHtml = '<span class="text-xs text-lark-muted">—</span>';
+        if (meta.currentVersionReleaseDate) {
+          const daysAgo = Math.max(0, Math.floor((Date.now() - Date.parse(meta.currentVersionReleaseDate)) / 86400000));
+          const daysBadge = daysAgo <= 7
+            ? `<span class="text-emerald-600 font-semibold">${daysAgo === 0 ? '今日刚更' : daysAgo + '天前更新'}</span>`
+            : `<span class="text-lark-sub">${daysAgo}天前更新</span>`;
+          releaseHtml = `
+            <div class="space-y-0.5 text-xs tabular-nums" title="${(meta.releaseNotes || '').replace(/"/g, '&quot;')}">
+              <div class="font-mono font-medium text-lark-text">${meta.version ? 'v' + meta.version : '—'}</div>
+              <div>${daysBadge}</div>
+            </div>
+          `;
+        }
+
+        const qName = encodeURIComponent(meta.shortName);
+        const metaAdUrl = `https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=US&q=${qName}&search_type=keyword_unordered`;
+        const googleAdUrl = `https://adstransparency.google.com/?region=US&query=${encodeURIComponent(meta.developer || meta.shortName)}`;
+        const tiktokAdUrl = `https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en?keyword=${qName}`;
+
+        return `
+          <tr class="hover:bg-gray-50/80 transition-colors">
+            <td class="py-3.5 pl-4 sm:pl-5 pr-3">
+              <div class="flex items-center gap-3 min-w-[185px]">
+                <img src="${meta.icon}" onerror="this.src='https://placehold.co/44x44/E5E7EB/6B7280?text=APP'" class="w-9 h-9 rounded-lg border border-black/10 shrink-0 object-cover bg-white" />
+                <div class="min-w-0">
+                  <div class="font-medium text-lark-text text-sm truncate max-w-[180px]" title="${meta.name}">${meta.shortName}</div>
+                  <div class="text-[11px] text-lark-muted truncate max-w-[180px]" title="${meta.developer}">${meta.developer || 'ID: ' + comp.id}</div>
+                </div>
+              </div>
+            </td>
+
+            <td class="py-3.5 px-3 whitespace-nowrap">${gapDiagnosis}</td>
+
+            <td class="py-3.5 px-3 whitespace-nowrap tabular-nums">
+              ${
+                meta.rating !== null
+                  ? `<div class="space-y-0.5 text-xs">
+                       <div class="font-semibold text-lark-text">${meta.rating.toFixed(2)} ★ <span class="font-normal text-lark-muted">(${formatCompactCount(meta.ratingCount)})</span></div>
+                       <div class="text-[11px] text-lark-muted">当前版: ${meta.curVerRating ? meta.curVerRating.toFixed(2) + '★' : '—'}</div>
+                     </div>`
+                  : '<span class="text-xs text-lark-muted">拉取中...</span>'
+              }
+            </td>
+
+            <td class="py-3.5 px-3 whitespace-nowrap">${releaseHtml}</td>
+
+            <td class="py-3.5 px-3 whitespace-nowrap">
+              ${
+                meta.langCount > 0
+                  ? `<div class="space-y-0.5 text-xs">
+                       <div class="font-semibold text-lark-text tabular-nums">${meta.langCount} 种语言</div>
+                       <div class="text-[11px] text-lark-muted truncate max-w-[120px]" title="${meta.langsSample}">${meta.langsSample}</div>
+                     </div>`
+                  : '<span class="text-xs text-lark-muted">—</span>'
+              }
+            </td>
+
+            <td class="py-3.5 px-3 whitespace-nowrap text-xs tabular-nums">
+              <div class="font-medium text-lark-text">${meta.fileSizeMB ? meta.fileSizeMB + ' MB' : '—'}</div>
+              <div class="text-[11px] text-lark-muted">${meta.advisory ? '分级 ' + meta.advisory : ''}</div>
+            </td>
+
+            <td class="py-3.5 pl-3 pr-4 sm:pr-5 whitespace-nowrap text-right">
+              <div class="inline-flex items-center gap-1.5">
+                <a href="${metaAdUrl}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded-md text-xs font-medium bg-blue-50 text-lark-blue border border-blue-200/80 hover:bg-blue-100 transition">
+                  Meta广告库
+                </a>
+                <a href="${tiktokAdUrl}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded-md text-xs font-medium bg-slate-100 text-lark-text border border-slate-200 hover:bg-slate-200 transition">
+                  TikTok素材
+                </a>
+                <a href="${googleAdUrl}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded-md text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition">
+                  Google透明库
+                </a>
               </div>
             </td>
           </tr>
         `;
       }).join('');
 
-      document.getElementById('overviewTableBody').innerHTML = rowsHtml;
+      document.getElementById('compareTableBody').innerHTML = rowsHtml;
     }
 
-    // 视图 2：单国 Top 100 实时大盘
+    // 视图 3：单国 Top 100 实时大盘
     function renderCountrySection() {
       const bKey = getBucketKey();
       ensureBucketState(bKey);
@@ -1793,62 +1719,35 @@
       const feedMeta = FEED_CONFIG[currentFeedType];
       const genreMeta = GENRES.find((g) => g.id === currentGenreId) || GENRES[0];
 
-      // 同步下拉选择框
       const dropdown = document.getElementById('countrySelectDropdown');
       if (dropdown.options.length === 0) {
         dropdown.innerHTML = OVERSEAS_STORES.map((s) => `<option value="${s.code}">${s.flag} ${s.name} (${s.code})</option>`).join('');
       }
       dropdown.value = selectedCountry;
 
-      // 核心 12 国快捷胶囊
-      const pillsHtml = CORE_OVERSEAS_CODES.map((cc) => {
+      document.getElementById('coreCountryPills').innerHTML = CORE_OVERSEAS_CODES.map((cc) => {
         const s = STORE_MAP[cc];
         const r = chartBuckets[bKey][cc];
         const isSel = cc === selectedCountry;
-        // 统计该国当前有几款监控竞品进榜
         let hitCount = 0;
         if (r && r.status === 'ok') {
-          competitors.forEach((c) => {
-            if (typeof r.compRanks[c.id]?.rank === 'number') hitCount++;
-          });
+          competitors.forEach((c) => { if (typeof r.compRanks[c.id]?.rank === 'number') hitCount++; });
         }
         return `
-          <button
-            type="button"
-            onclick="selectCountryAndLoad('${cc}')"
-            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-medium shrink-0 transition cursor-pointer ${
-              isSel
-                ? 'bg-blue-50 border-lark-blue text-lark-blue ring-1 ring-lark-blue/20'
-                : 'bg-white border-lark-border text-lark-text hover:bg-gray-50'
-            }"
-          >
+          <button type="button" onclick="selectCountryAndLoad('${cc}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-medium shrink-0 transition cursor-pointer ${
+            isSel ? 'bg-blue-50 border-lark-blue text-lark-blue ring-1 ring-lark-blue/20' : 'bg-white border-lark-border text-lark-text hover:bg-gray-50'
+          }">
             <span>${s.flag} ${s.name}</span>
             ${hitCount > 0 ? `<span class="px-1.5 py-0.2 rounded-full text-[10px] font-semibold bg-lark-blue text-white tabular-nums">${hitCount}</span>` : ''}
           </button>
         `;
       }).join('');
-      document.getElementById('coreCountryPills').innerHTML = pillsHtml;
 
       document.getElementById('countryChartTitle').textContent = `${store.flag} ${store.name} (${store.code}) · ${feedMeta.fullTitle} · ${genreMeta.name.split(' ')[0]}`;
+      document.getElementById('countryScanMetaText').textContent = rec.lastCheckedAt ? `最近更新：${formatRelativeTime(rec.lastCheckedAt)}` : '尚未拉取该国当前榜单';
 
-      const metaTextEl = document.getElementById('countryScanMetaText');
-      if (rec.status === 'checking' || rec.status === 'retrying') {
-        metaTextEl.textContent = rec.status === 'retrying'
-          ? `超时重试中 ${rec.retryAttempt}/${MAX_RETRIES}（等待 ${rec.retryWaitSec}s）...`
-          : '正在实时拉取该国 Top 100 榜单...';
-      } else if (rec.lastCheckedAt) {
-        metaTextEl.textContent = `最近更新：${formatRelativeTime(rec.lastCheckedAt)}`;
-      } else {
-        metaTextEl.textContent = '尚未拉取该国当前榜单';
-      }
-
-      // 筛选按钮高亮
-      document.getElementById('countryFilterAllBtn').className = `px-2.5 py-1 rounded-md font-medium transition cursor-pointer ${
-        !countryOnlyCompetitors ? 'bg-blue-50 text-lark-blue' : 'text-lark-sub hover:text-lark-text'
-      }`;
-      document.getElementById('countryFilterCompBtn').className = `px-2.5 py-1 rounded-md font-medium transition cursor-pointer ${
-        countryOnlyCompetitors ? 'bg-blue-50 text-lark-blue' : 'text-lark-sub hover:text-lark-text'
-      }`;
+      document.getElementById('countryFilterAllBtn').className = `px-2.5 py-1 rounded-md font-medium transition cursor-pointer ${!countryOnlyCompetitors ? 'bg-blue-50 text-lark-blue' : 'text-lark-sub hover:text-lark-text'}`;
+      document.getElementById('countryFilterCompBtn').className = `px-2.5 py-1 rounded-md font-medium transition cursor-pointer ${countryOnlyCompetitors ? 'bg-blue-50 text-lark-blue' : 'text-lark-sub hover:text-lark-text'}`;
 
       const tbody = document.getElementById('countryTopTableBody');
       const emptyBox = document.getElementById('countryEmptyState');
@@ -1858,15 +1757,8 @@
       if (!entries) {
         tbody.innerHTML = '';
         emptyBox.classList.remove('hidden');
-        if (rec.status === 'checking' || rec.status === 'retrying') {
-          emptyTxt.textContent = '正在请求 Apple 官方榜单数据，请稍候...';
-          emptyBtn.classList.add('hidden');
-        } else {
-          emptyTxt.textContent = rec.status === 'ok'
-            ? '本地仅保存了竞品名次摘要，点击下方按钮即可拉取完整 Top 100 实时榜单'
-            : '该国当前榜单尚未拉取数据';
-          emptyBtn.classList.remove('hidden');
-        }
+        emptyTxt.textContent = (rec.status === 'checking' || rec.status === 'retrying') ? '正在请求 Apple 官方榜单数据...' : '本地尚未缓存完整 Top 100 列表';
+        emptyBtn.classList.toggle('hidden', rec.status === 'checking' || rec.status === 'retrying');
         return;
       }
 
@@ -1874,90 +1766,45 @@
       const q = countrySearchQuery.trim().toLowerCase();
       const filtered = entries.filter((e) => {
         if (countryOnlyCompetitors && !compIdSet.has(String(e.id))) return false;
-        if (q) {
-          return e.name.toLowerCase().includes(q) || e.artist.toLowerCase().includes(q) || String(e.id).includes(q);
-        }
+        if (q) return e.name.toLowerCase().includes(q) || e.artist.toLowerCase().includes(q) || String(e.id).includes(q);
         return true;
       });
 
       if (filtered.length === 0) {
         tbody.innerHTML = '';
         emptyBox.classList.remove('hidden');
-        emptyTxt.textContent = entries.length === 0
-          ? 'Apple 官方该国家/分类当前无榜单数据'
-          : '当前筛选条件下没有匹配的 App';
+        emptyTxt.textContent = '当前筛选条件下没有匹配的 App';
         emptyBtn.classList.add('hidden');
         return;
       }
 
       emptyBox.classList.add('hidden');
-
       tbody.innerHTML = filtered.map((e) => {
         const isMonitored = compIdSet.has(String(e.id));
         const rState = rec.compRanks[e.id];
         const delta = (isMonitored && rState && typeof rState.prevRank === 'number') ? (rState.prevRank - e.rank) : null;
-        const safeNameAttr = encodeURIComponent(e.name);
-        const safeIconAttr = encodeURIComponent(e.icon || '');
-        const safeArtistAttr = encodeURIComponent(e.artist || '');
-
         return `
           <tr class="${isMonitored ? 'bg-blue-50/45 border-l-4 border-l-lark-blue' : 'hover:bg-gray-50/80'} transition-colors">
-            <td class="py-3 pl-4 sm:pl-5 pr-3 whitespace-nowrap">
-              ${renderRankPillHtml(e.rank, delta)}
-            </td>
-
+            <td class="py-3 pl-4 sm:pl-5 pr-3 whitespace-nowrap">${renderRankPillHtml(e.rank, delta)}</td>
             <td class="py-3 px-3">
               <div class="flex items-center gap-3 min-w-[200px]">
-                <img
-                  src="${e.icon || 'https://placehold.co/44x44/E5E7EB/6B7280?text=APP'}"
-                  alt=""
-                  onerror="this.src='https://placehold.co/44x44/E5E7EB/6B7280?text=APP'"
-                  class="w-9 h-9 rounded-lg border border-black/10 shrink-0 object-cover bg-white"
-                />
+                <img src="${e.icon || 'https://placehold.co/44x44/E5E7EB/6B7280?text=APP'}" onerror="this.src='https://placehold.co/44x44/E5E7EB/6B7280?text=APP'" class="w-9 h-9 rounded-lg border border-black/10 shrink-0 object-cover bg-white" />
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5 flex-wrap">
-                    <a
-                      href="${e.storeUrl || `https://apps.apple.com/${selectedCountry.toLowerCase()}/app/id${e.id}`}"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="font-medium text-lark-text hover:text-lark-blue truncate max-w-[240px]"
-                      title="${e.name}"
-                    >
-                      ${e.name}
-                    </a>
+                    <a href="${e.storeUrl || `https://apps.apple.com/${selectedCountry.toLowerCase()}/app/id${e.id}`}" target="_blank" rel="noopener noreferrer" class="font-medium text-lark-text hover:text-lark-blue truncate max-w-[240px]">${e.name}</a>
                     ${isMonitored ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-lark-blue text-white">监控竞品</span>` : ''}
                   </div>
                   <div class="text-[11px] font-mono text-lark-muted mt-0.5">ID: ${e.id}</div>
                 </div>
               </div>
             </td>
-
-            <td class="py-3 px-3 text-xs text-lark-sub hidden md:table-cell truncate max-w-[180px]" title="${e.artist}">
-              ${e.artist || '—'}
-            </td>
-
-            <td class="py-3 px-3 text-xs text-lark-sub hidden sm:table-cell whitespace-nowrap">
-              <span>${e.category || '—'}</span>
-              ${e.price ? `<span class="ml-1 text-lark-muted">· ${e.price}</span>` : ''}
-            </td>
-
+            <td class="py-3 px-3 text-xs text-lark-sub hidden md:table-cell truncate max-w-[180px]">${e.artist || '—'}</td>
+            <td class="py-3 px-3 text-xs text-lark-sub hidden sm:table-cell whitespace-nowrap">${e.category || '—'}</td>
             <td class="py-3 pl-3 pr-4 sm:pr-5 whitespace-nowrap text-right">
               ${
                 isMonitored
-                  ? `<button
-                       type="button"
-                       onclick="openCompetitorDetail('${e.id}')"
-                       class="px-2.5 py-1 rounded-lg text-xs font-medium text-lark-blue bg-white border border-blue-200 hover:bg-blue-50 transition cursor-pointer"
-                     >
-                       查看174国排名
-                     </button>`
-                  : `<button
-                       type="button"
-                       onclick="quickAddCompetitorFromChart('${e.id}', '${safeNameAttr}', '${safeIconAttr}', '${safeArtistAttr}')"
-                       class="px-2.5 py-1 rounded-lg text-xs font-medium text-lark-text bg-white border border-lark-border hover:border-lark-blue hover:text-lark-blue transition cursor-pointer"
-                     >
-                       + 加入监控
-                     </button>`
+                  ? `<button type="button" onclick="openCompetitorDetail('${e.id}')" class="px-2.5 py-1 rounded-lg text-xs font-medium text-lark-blue bg-white border border-blue-200 hover:bg-blue-50 cursor-pointer">查看174国</button>`
+                  : `<button type="button" onclick="quickAddCompetitorFromChart('${e.id}', '${encodeURIComponent(e.name)}', '${encodeURIComponent(e.icon || '')}', '${encodeURIComponent(e.artist || '')}')" class="px-2.5 py-1 rounded-lg text-xs font-medium text-lark-text bg-white border border-lark-border hover:border-lark-blue hover:text-lark-blue cursor-pointer">+ 加入监控</button>`
               }
             </td>
           </tr>
@@ -1965,7 +1812,7 @@
       }).join('');
     }
 
-    // 视图 3：单品 174 国排名详情
+    // 视图 4：单品 174 国排名详情
     function renderDetailSection() {
       const comp = competitors.find((c) => c.id === selectedAppId) || competitors[0];
       if (!comp) return;
@@ -1984,30 +1831,21 @@
       const otherMeta = FEED_CONFIG[otherFeed];
       const genreMeta = GENRES.find((g) => g.id === currentGenreId) || GENRES[0];
 
-      // 顶部竞品胶囊切换栏
-      const switcherHtml = competitors.map((c) => {
+      document.getElementById('detailCompSwitcher').innerHTML = competitors.map((c) => {
         const m = getCompetitorMeta(c);
         const st = computeCompetitorRankingStats(c.id, currentFeedType, currentGenreId);
         const isSel = c.id === selectedAppId;
         return `
-          <button
-            type="button"
-            onclick="selectDetailCompetitor('${c.id}')"
-            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition shrink-0 cursor-pointer ${
-              isSel
-                ? 'bg-blue-50/90 border-lark-blue text-lark-blue ring-1 ring-lark-blue/20'
-                : 'bg-white border-lark-border text-lark-text hover:bg-gray-50'
-            }"
-          >
+          <button type="button" onclick="selectDetailCompetitor('${c.id}')" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition shrink-0 cursor-pointer ${
+            isSel ? 'bg-blue-50/90 border-lark-blue text-lark-blue ring-1 ring-lark-blue/20' : 'bg-white border-lark-border text-lark-text hover:bg-gray-50'
+          }">
             <img src="${m.icon}" onerror="this.src='https://placehold.co/32x32/E5E7EB/6B7280?text=A'" class="w-5 h-5 rounded-md object-cover border border-black/10" />
             <span>${m.shortName}</span>
             ${st.top100Count > 0 ? `<span class="px-1.5 py-0.2 rounded-full text-[10px] font-semibold bg-lark-blue text-white tabular-nums">${st.top100Count}国</span>` : ''}
           </button>
         `;
       }).join('');
-      document.getElementById('detailCompSwitcher').innerHTML = switcherHtml;
 
-      // 当前竞品信息头
       const meta = getCompetitorMeta(comp);
       const stats = computeCompetitorRankingStats(selectedAppId, currentFeedType, currentGenreId);
       document.getElementById('detailAppIcon').src = meta.icon;
@@ -2015,18 +1853,11 @@
       document.getElementById('detailAppIdBadge').textContent = `ID: ${comp.id}`;
       document.getElementById('detailChartModeBadge').textContent = `${feedMeta.fullTitle} · ${genreMeta.name.split(' ')[0]}`;
       document.getElementById('detailAppSummaryLine').textContent = stats.bestRank !== null
-        ? `全球最高排名 #${stats.bestRank} (${stats.bestCountry}) · 进入 Top 10 共 ${stats.top10Count} 国 · 进入 Top 100 共 ${stats.top100Count} 国`
+        ? `全球最高排名 #${stats.bestRank} (${stats.bestCountry}) · Top 10 共 ${stats.top10Count} 国 · Top 100 共 ${stats.top100Count} 国`
         : '在已扫描的海外商店中暂未进入当前榜单 Top 100';
-
       document.getElementById('otherChartColHeader').textContent = `${otherMeta.title}参考`;
 
-      // 统计 6 态数量
-      let cTop10 = 0;
-      let cTop100 = 0;
-      let cUnranked = 0;
-      let cTimeout = 0;
-      let cUnchecked = 0;
-
+      let cTop10 = 0, cTop100 = 0, cUnranked = 0, cTimeout = 0, cUnchecked = 0;
       OVERSEAS_STORES.forEach((s) => {
         const rec = map[s.code];
         if (rec.status === 'ok') {
@@ -2034,11 +1865,8 @@
           if (typeof r === 'number' && r <= 10) cTop10++;
           else if (typeof r === 'number' && r <= 100) cTop100++;
           else cUnranked++;
-        } else if (rec.status === 'timeout') {
-          cTimeout++;
-        } else if (rec.status === 'unchecked') {
-          cUnchecked++;
-        }
+        } else if (rec.status === 'timeout') cTimeout++;
+        else if (rec.status === 'unchecked') cUnchecked++;
       });
 
       document.getElementById('dCountAll').textContent = OVERSEAS_STORES.length;
@@ -2047,12 +1875,9 @@
       document.getElementById('dCountUnranked').textContent = cUnranked;
       document.getElementById('dCountTimeout').textContent = cTimeout;
       document.getElementById('dCountUnchecked').textContent = cUnchecked;
-
-      const retryBtn = document.getElementById('detailRetryTimeoutBtn');
-      retryBtn.disabled = cTimeout === 0;
+      document.getElementById('detailRetryTimeoutBtn').disabled = cTimeout === 0;
       document.getElementById('detailRetryBadge').textContent = cTimeout;
 
-      // 过滤与排序
       const q = detailSearchQuery.trim().toLowerCase();
       const filtered = OVERSEAS_STORES.filter((s) => {
         const rec = map[s.code];
@@ -2062,7 +1887,6 @@
         if (detailFilter === 'unranked' && !(rec.status === 'ok' && typeof r !== 'number')) return false;
         if (detailFilter === 'timeout' && rec.status !== 'timeout' && rec.status !== 'retrying') return false;
         if (detailFilter === 'unchecked' && rec.status !== 'unchecked') return false;
-
         if (q) return s.name.toLowerCase().includes(q) || s.code.toLowerCase().includes(q);
         return true;
       });
@@ -2079,15 +1903,12 @@
       };
 
       filtered.sort((a, b) => {
-        const sa = getSortScore(a);
-        const sb = getSortScore(b);
-        if (sa !== sb) return detailSortAsc ? (sa - sb) : (sb - sa);
-        return a.index - b.index;
+        const diff = getSortScore(a) - getSortScore(b);
+        return diff !== 0 ? (detailSortAsc ? diff : -diff) : (a.index - b.index);
       });
 
       const tbody = document.getElementById('detailTableBody');
       const emptyEl = document.getElementById('detailEmptyState');
-
       if (filtered.length === 0) {
         tbody.innerHTML = '';
         emptyEl.classList.remove('hidden');
@@ -2103,29 +1924,21 @@
         const isExpanded = expandedHistoryCodes.has(store.code);
         const histList = rec.compHistory[selectedAppId] || [];
 
-        let rankBadgeHtml = '';
-        if (rec.status === 'checking') {
-          rankBadgeHtml = `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-lark-blue border border-blue-200"><svg class="w-3 h-3 animate-spin-fast" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg>拉取中(6s)...</span>`;
-        } else if (rec.status === 'retrying') {
-          rankBadgeHtml = `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200"><svg class="w-3 h-3 animate-spin-fast" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg>超时重试 ${rec.retryAttempt}/${MAX_RETRIES} (${rec.retryWaitSec}s)</span>`;
-        } else if (rec.status === 'timeout') {
-          rankBadgeHtml = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-rose-50 text-rose-600 border border-rose-200">请求超时 (已重试${MAX_RETRIES}次)</span>`;
-        } else if (rec.status === 'ok') {
+        let rankBadgeHtml = `<span class="text-xs text-lark-muted">未检测</span>`;
+        if (rec.status === 'checking') rankBadgeHtml = `<span class="px-2.5 py-0.5 rounded-full text-xs bg-blue-50 text-lark-blue">拉取中...</span>`;
+        else if (rec.status === 'retrying') rankBadgeHtml = `<span class="px-2.5 py-0.5 rounded-full text-xs bg-amber-50 text-amber-700">重试 ${rec.retryAttempt}/${MAX_RETRIES}</span>`;
+        else if (rec.status === 'timeout') rankBadgeHtml = `<span class="px-2.5 py-0.5 rounded-full text-xs bg-rose-50 text-rose-600">超时</span>`;
+        else if (rec.status === 'ok') {
           const rObj = rec.compRanks[selectedAppId];
           const r = rObj?.rank;
           const delta = (rObj && typeof r === 'number' && typeof rObj.prevRank === 'number') ? (rObj.prevRank - r) : null;
           rankBadgeHtml = renderRankPillHtml(r, delta);
-        } else {
-          rankBadgeHtml = `<span class="text-xs text-lark-muted">未检测</span>`;
         }
 
-        // 另一榜单参考列
         let otherCellHtml = '<span class="text-xs text-lark-muted">—</span>';
         if (otherRec && otherRec.status === 'ok') {
           const or = otherRec.compRanks[selectedAppId]?.rank;
-          otherCellHtml = typeof or === 'number'
-            ? `<span class="text-xs font-semibold text-lark-text tabular-nums">#${or}</span>`
-            : `<span class="text-xs text-lark-muted">未进榜</span>`;
+          otherCellHtml = typeof or === 'number' ? `<span class="text-xs font-semibold text-lark-text tabular-nums">#${or}</span>` : `<span class="text-xs text-lark-muted">未进榜</span>`;
         }
 
         const top1Text = (rec.status === 'ok' && rec.top1App) ? rec.top1App.name : '—';
@@ -2133,57 +1946,22 @@
         rowsHtml.push(`
           <tr class="hover:bg-gray-50/80 transition-colors">
             <td class="py-3 pl-4 sm:pl-5 pr-3 whitespace-nowrap">
-              <button
-                type="button"
-                onclick="jumpToCountryChart('${store.code}')"
-                title="点击查看 ${store.name} 完整 Top 100 榜单"
-                class="inline-flex items-center gap-2 hover:text-lark-blue transition cursor-pointer"
-              >
-                <span class="text-base leading-none">${store.flag}</span>
+              <button type="button" onclick="jumpToCountryChart('${store.code}')" class="inline-flex items-center gap-2 hover:text-lark-blue cursor-pointer">
+                <span>${store.flag}</span>
                 <span class="font-medium text-lark-text">${store.name}</span>
                 <span class="text-xs font-mono text-lark-muted">${store.code}</span>
               </button>
             </td>
-
             <td class="py-3 px-3 whitespace-nowrap">${rankBadgeHtml}</td>
-
             <td class="py-3 px-3 whitespace-nowrap hidden sm:table-cell">${otherCellHtml}</td>
-
-            <td class="py-3 px-3 text-xs text-lark-sub hidden lg:table-cell truncate max-w-[180px]" title="${top1Text}">
-              ${top1Text}
-            </td>
-
-            <td class="py-3 px-3 whitespace-nowrap text-xs text-lark-sub hidden md:table-cell tabular-nums" data-rel-ts="${rec.lastCheckedAt || ''}">
-              ${formatRelativeTime(rec.lastCheckedAt)}
-            </td>
-
+            <td class="py-3 px-3 text-xs text-lark-sub hidden lg:table-cell truncate max-w-[180px]" title="${top1Text}">${top1Text}</td>
+            <td class="py-3 px-3 whitespace-nowrap text-xs text-lark-sub hidden md:table-cell tabular-nums" data-rel-ts="${rec.lastCheckedAt || ''}">${formatRelativeTime(rec.lastCheckedAt)}</td>
             <td class="py-3 px-3 whitespace-nowrap text-center">
-              ${
-                histList.length > 0
-                  ? `<button
-                       type="button"
-                       onclick="toggleHistoryRow('${store.code}')"
-                       class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium text-lark-sub hover:text-lark-text hover:bg-gray-100 transition cursor-pointer tabular-nums"
-                     >
-                       <span>${histList.length}</span>
-                       <span class="inline-block transition-transform ${isExpanded ? 'rotate-180' : ''}">⌄</span>
-                     </button>`
-                  : `<span class="text-xs text-lark-muted">0</span>`
-              }
+              ${histList.length > 0 ? `<button type="button" onclick="toggleHistoryRow('${store.code}')" class="px-2 py-0.5 rounded text-xs text-lark-sub hover:bg-gray-100 cursor-pointer tabular-nums">${histList.length} ⌄</button>` : '<span class="text-xs text-lark-muted">0</span>'}
             </td>
-
             <td class="py-3 pl-3 pr-4 sm:pr-5 whitespace-nowrap text-right">
-              <button
-                type="button"
-                onclick="scanSingleCountryNow('${store.code}')"
-                ${isBusy ? 'disabled' : ''}
-                class="px-2.5 py-1 rounded-lg text-xs font-medium border transition ${
-                  isBusy
-                    ? 'bg-gray-50 text-gray-400 border-gray-200 cursor-not-allowed'
-                    : 'bg-white text-lark-text border-lark-border hover:border-lark-blue hover:text-lark-blue cursor-pointer'
-                }"
-              >
-                ${isBusy ? '拉取中' : (rec.lastCheckedAt ? '重测' : '检测')}
+              <button type="button" onclick="scanSingleCountryNow('${store.code}')" ${isBusy ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg text-xs font-medium border bg-white text-lark-text border-lark-border hover:border-lark-blue hover:text-lark-blue cursor-pointer">
+                ${isBusy ? '拉取中' : '重测'}
               </button>
             </td>
           </tr>
@@ -2191,24 +1969,15 @@
 
         if (isExpanded && histList.length > 0) {
           const logsHtml = histList.map((h) => `
-            <div class="flex items-center justify-between py-1.5 text-xs">
+            <div class="flex items-center justify-between py-1 text-xs">
               <span class="font-mono text-lark-sub">${formatDateTime(h.ts)}</span>
-              <span class="${typeof h.rank === 'number' ? 'font-semibold text-lark-blue' : 'text-lark-muted'} tabular-nums">
-                ${typeof h.rank === 'number' ? `第 #${h.rank} 名` : '未进 Top 100'}
-              </span>
+              <span class="${typeof h.rank === 'number' ? 'font-semibold text-lark-blue' : 'text-lark-muted'} tabular-nums">${typeof h.rank === 'number' ? `#${h.rank}` : '未进 Top 100'}</span>
             </div>
           `).join('');
-
           rowsHtml.push(`
             <tr class="bg-gray-50/70">
               <td colspan="7" class="px-4 sm:px-8 py-2.5">
-                <div class="max-w-md bg-white rounded-lg border border-lark-border p-3">
-                  <div class="text-xs font-semibold text-lark-text mb-1 flex items-center justify-between">
-                    <span>${store.flag} ${store.name} (${store.code}) 排名快照记录</span>
-                    <span class="text-[11px] font-normal text-lark-muted">最近 ${histList.length} 次</span>
-                  </div>
-                  <div class="divide-y divide-gray-100">${logsHtml}</div>
-                </div>
+                <div class="max-w-md bg-white rounded-lg border border-lark-border p-3 divide-y divide-gray-100">${logsHtml}</div>
               </td>
             </tr>
           `);
@@ -2221,41 +1990,51 @@
     function renderAll() {
       renderHeaderControls();
       if (activeView === 'overview') renderOverviewSection();
+      else if (activeView === 'compare') renderCompareSection();
       else if (activeView === 'country') renderCountrySection();
       else renderDetailSection();
     }
 
     /**
      * ============================================================================
-     * 7. 交互动作、自动巡检核心 12 国、CSV 导出与 URL 参数同步
+     * 7. 按日缓存智能巡检（今日已缓存则秒开，未缓存才自动更新）与交互绑定
      * ============================================================================
      */
-    function autoScanCoreIfNeeded() {
+    function autoScanCoreIfStale(force = false) {
       const bKey = getBucketKey();
       ensureBucketState(bKey);
       const map = chartBuckets[bKey];
-      const missingCore = CORE_OVERSEAS_CODES.filter((cc) => map[cc].status === 'unchecked');
-      if (missingCore.length > 0) {
-        enqueueCountryScans(missingCore, false, currentFeedType, currentGenreId);
+      const targetCodes = force
+        ? CORE_OVERSEAS_CODES
+        : CORE_OVERSEAS_CODES.filter((cc) => map[cc].status !== 'ok' || !isCachedToday(map[cc].lastCheckedAt));
+
+      if (targetCodes.length > 0) {
+        enqueueCountryScans(targetCodes, force, currentFeedType, currentGenreId);
+      }
+
+      // 若切换到横向对比视图，确保 US 的另一榜单也按日同步以计算双榜剪刀差
+      const otherFeed = getCounterpartFeedType();
+      const otherKey = getBucketKey(otherFeed, currentGenreId);
+      ensureBucketState(otherKey);
+      if (force || chartBuckets[otherKey]['US'].status !== 'ok' || !isCachedToday(chartBuckets[otherKey]['US'].lastCheckedAt)) {
+        enqueueCountryScans(['US'], false, otherFeed, currentGenreId);
       }
     }
 
     window.switchFeedType = function (feedType) {
       if (!FEED_CONFIG[feedType]) return;
       currentFeedType = feedType;
-      if (feedType !== 'topfreeapplications') {
-        lastPaidFeedType = feedType;
-      }
       syncUrlParams();
       renderAll();
-      autoScanCoreIfNeeded();
+      autoScanCoreIfStale(false);
     };
 
     window.switchGenre = function (genreId) {
+      if (!GENRES.some((g) => g.id === genreId)) return;
       currentGenreId = genreId;
       syncUrlParams();
       renderAll();
-      autoScanCoreIfNeeded();
+      autoScanCoreIfStale(false);
     };
 
     function switchActiveView(view) {
@@ -2270,13 +2049,9 @@
       }
     }
 
-    window.jumpToCountryChart = function (countryCode) {
-      selectedCountry = countryCode;
-      switchActiveView('country');
-    };
-
-    window.selectCountryAndLoad = function (countryCode) {
-      selectedCountry = countryCode;
+    window.jumpToCountryChart = function (cc) { selectedCountry = cc; switchActiveView('country'); };
+    window.selectCountryAndLoad = function (cc) {
+      selectedCountry = cc;
       syncUrlParams();
       renderAll();
       const bKey = getBucketKey();
@@ -2284,60 +2059,35 @@
         enqueueCountryScans([selectedCountry], true);
       }
     };
-
-    window.openCompetitorDetail = function (appId) {
-      selectedAppId = appId;
-      expandedHistoryCodes.clear();
-      switchActiveView('detail');
-    };
-
-    window.selectDetailCompetitor = function (appId) {
-      selectedAppId = appId;
-      expandedHistoryCodes.clear();
-      syncUrlParams();
-      renderDetailSection();
-    };
-
-    window.scanSingleCountryNow = function (code) {
-      enqueueCountryScans([code], true);
-    };
-
+    window.openCompetitorDetail = function (appId) { selectedAppId = appId; expandedHistoryCodes.clear(); switchActiveView('detail'); };
+    window.selectDetailCompetitor = function (appId) { selectedAppId = appId; expandedHistoryCodes.clear(); syncUrlParams(); renderDetailSection(); };
+    window.scanSingleCountryNow = function (code) { enqueueCountryScans([code], true); };
     window.toggleHistoryRow = function (code) {
       if (expandedHistoryCodes.has(code)) expandedHistoryCodes.delete(code);
       else expandedHistoryCodes.add(code);
       renderDetailSection();
     };
 
-    window.quickAddCompetitorFromChart = function (appId, encodedName, encodedIcon, encodedArtist) {
+    window.quickAddCompetitorFromChart = function (appId, encName, encIcon, encArtist) {
       const idStr = String(appId);
-      if (competitors.some((c) => c.id === idStr)) {
-        showToast('该应用已在竞品监控列表中');
-        return;
-      }
-      const name = decodeURIComponent(encodedName || '') || `App ${idStr}`;
-      const icon = decodeURIComponent(encodedIcon || '');
-      const artist = decodeURIComponent(encodedArtist || '');
+      if (competitors.some((c) => c.id === idStr)) { showToast('已在监控列表中'); return; }
+      const name = decodeURIComponent(encName || '') || `App ${idStr}`;
       const shortName = name.split(/[-–—:|]/)[0].trim().slice(0, 14) || name.slice(0, 14);
-
-      const newComp = { id: idStr, name, shortName, isCustom: true };
-      competitors.push(newComp);
-      if (icon || name) {
-        appMetaCache[idStr] = { name, icon, developer: artist };
-      }
+      competitors.push({ id: idStr, name, shortName, isCustom: true });
+      appMetaCache[idStr] = { name, icon: decodeURIComponent(encIcon || ''), developer: decodeURIComponent(encArtist || '') };
       backfillCompetitorFromCachedTop100(idStr);
+      fetchAllCompetitorsBatchMeta(true);
       savePersistedState();
       renderAll();
-      showToast(`已将「${shortName}」加入竞品排行榜监控`);
+      showToast(`已将「${shortName}」加入监控`);
     };
 
     window.removeCustomCompetitor = function (appId) {
       competitors = competitors.filter((c) => c.id !== appId);
-      if (selectedAppId === appId && competitors.length > 0) {
-        selectedAppId = competitors[0].id;
-      }
+      if (selectedAppId === appId && competitors.length > 0) selectedAppId = competitors[0].id;
       savePersistedState();
       renderAll();
-      showToast('已移除该自定义竞品');
+      showToast('已移除自定义竞品');
     };
 
     function exportRankingCsv() {
@@ -2348,8 +2098,8 @@
       const genreMeta = GENRES.find((g) => g.id === currentGenreId) || GENRES[0];
 
       const headers = [
-        '榜单类型', '分类', '竞品名称', 'App ID', '全球最高排名', '最高排名国家',
-        'Top10国家数', 'Top100国家数', '平均排名',
+        '榜单类型', '板块', '竞品名称', 'App ID', 'US评分', 'US评分数', '版本号', '支持语言数', '包体(MB)',
+        '全球最高排名', '最高排名国家', 'Top10国家数', 'Top100国家数', '平均排名',
         ...CORE_OVERSEAS_CODES.map((c) => `${c}排名`)
       ];
       const lines = [headers.join(',')];
@@ -2367,6 +2117,11 @@
           `"${genreMeta.name}"`,
           `"${meta.name.replace(/"/g, '""')}"`,
           comp.id,
+          meta.rating !== null ? meta.rating.toFixed(2) : '—',
+          meta.ratingCount,
+          meta.version || '—',
+          meta.langCount,
+          meta.fileSizeMB || '—',
           st.bestRank !== null ? `#${st.bestRank}` : '—',
           st.bestCountry || '—',
           st.top10Count,
@@ -2380,12 +2135,12 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `短剧竞品_${feedMeta.title}_${genreMeta.id}_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = `短剧竞品_${feedMeta.title}_${genreMeta.id}_${getBeijingDateStr()}.csv`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      showToast('已导出竞品排行榜 CSV');
+      showToast('已导出全维对比 CSV');
     }
 
     function syncUrlParams() {
@@ -2409,55 +2164,41 @@
       toastTimer = setTimeout(() => el.classList.add('opacity-0'), 2400);
     }
 
-    /**
-     * ============================================================================
-     * 8. 绑定页面静态 DOM 事件
-     * ============================================================================
-     */
-    // 一级榜单切换按钮
+    // DOM 事件绑定
     document.getElementById('chartBtnDownload').addEventListener('click', () => switchFeedType('topfreeapplications'));
-    document.getElementById('chartBtnPaidGroup').addEventListener('click', () => switchFeedType(lastPaidFeedType));
-    document.getElementById('subBtnGrossing').addEventListener('click', () => switchFeedType('topgrossingapplications'));
-    document.getElementById('subBtnTopPaid').addEventListener('click', () => switchFeedType('toppaidapplications'));
+    document.getElementById('chartBtnGrossing').addEventListener('click', () => switchFeedType('topgrossingapplications'));
 
-    // 二级视图切换 Tabs
     document.getElementById('viewTabOverview').addEventListener('click', () => switchActiveView('overview'));
+    document.getElementById('viewTabCompare').addEventListener('click', () => switchActiveView('compare'));
     document.getElementById('viewTabCountry').addEventListener('click', () => switchActiveView('country'));
     document.getElementById('viewTabDetail').addEventListener('click', () => switchActiveView('detail'));
 
-    // 全局进度停止
+    document.getElementById('forceRefreshTodayBtn').addEventListener('click', () => {
+      fetchAllCompetitorsBatchMeta(true);
+      autoScanCoreIfStale(true);
+      showToast('正在强制更新今日核心榜单与竞品横向指标...');
+    });
+
+    document.getElementById('refreshBatchMetaBtn').addEventListener('click', () => {
+      fetchAllCompetitorsBatchMeta(true);
+      autoScanCoreIfStale(true);
+      showToast('正在刷新竞品横向对比指标...');
+    });
+
     document.getElementById('stopQueueBtn').addEventListener('click', stopAllScanning);
-
-    // 视图 1 工具栏按钮
-    document.getElementById('scanCore12Btn').addEventListener('click', () => {
-      enqueueCountryScans(CORE_OVERSEAS_CODES, true);
-      showToast('已加入队列：扫描核心 12 国排行榜');
-    });
-
-    document.getElementById('scanAll174Btn').addEventListener('click', () => {
-      enqueueCountryScans(OVERSEAS_STORES.map((s) => s.code), false);
-      showToast('已加入队列：扫描全部 174 个海外商店排行榜');
-    });
-
+    document.getElementById('scanCore12Btn').addEventListener('click', () => { enqueueCountryScans(CORE_OVERSEAS_CODES, true); showToast('已加入队列：扫描核心 12 国'); });
+    document.getElementById('scanAll174Btn').addEventListener('click', () => { enqueueCountryScans(OVERSEAS_STORES.map((s) => s.code), false); showToast('已加入队列：扫描全部 174 国'); });
     document.getElementById('scanUncheckedBtn').addEventListener('click', () => {
       const bKey = getBucketKey();
-      ensureBucketState(bKey);
       const codes = OVERSEAS_STORES.filter((s) => chartBuckets[bKey][s.code].status === 'unchecked').map((s) => s.code);
-      if (codes.length === 0) {
-        showToast('当前榜单下没有未检测的国家');
-        return;
-      }
+      if (codes.length === 0) { showToast('没有未检测的国家'); return; }
       enqueueCountryScans(codes, false);
-      showToast(`已将 ${codes.length} 个未检测国家加入扫描队列`);
+      showToast(`已将 ${codes.length} 个未检测国家加入队列`);
     });
-
     document.getElementById('retryTimeoutsBtn').addEventListener('click', () => {
       const cov = getBucketScanCoverage();
-      if (cov.timeoutCodes.length === 0) return;
-      enqueueCountryScans(cov.timeoutCodes, true);
-      showToast(`正在优先重试 ${cov.timeoutCodes.length} 个超时国家`);
+      if (cov.timeoutCodes.length > 0) enqueueCountryScans(cov.timeoutCodes, true);
     });
-
     document.getElementById('exportRankingCsvBtn').addEventListener('click', exportRankingCsv);
 
     document.getElementById('clearCurrentChartCacheBtn').addEventListener('click', () => {
@@ -2469,86 +2210,41 @@
       expandedHistoryCodes.clear();
       savePersistedState();
       renderAll();
-      showToast('已清空当前榜单维度的缓存数据');
+      showToast('已清空当前榜单缓存');
     });
 
-    // 添加自定义竞品表单
     const addCompPanel = document.getElementById('addCompPanel');
-    document.getElementById('toggleAddCompBtn').addEventListener('click', () => {
-      addCompPanel.classList.toggle('hidden');
-      if (!addCompPanel.classList.contains('hidden')) document.getElementById('newCompIdInput').focus();
-    });
+    document.getElementById('toggleAddCompBtn').addEventListener('click', () => addCompPanel.classList.toggle('hidden'));
     document.getElementById('cancelAddCompBtn').addEventListener('click', () => addCompPanel.classList.add('hidden'));
     document.getElementById('confirmAddCompBtn').addEventListener('click', () => {
       const idVal = document.getElementById('newCompIdInput').value.trim();
       const aliasVal = document.getElementById('newCompAliasInput').value.trim();
-      if (!/^\d+$/.test(idVal)) {
-        showToast('请输入纯数字 Apple App ID');
-        return;
-      }
-      if (competitors.some((c) => c.id === idVal)) {
-        showToast('该 App ID 已在监控列表中');
-        return;
-      }
-      const newComp = {
-        id: idVal,
-        name: aliasVal || `App ${idVal}`,
-        shortName: aliasVal ? aliasVal.slice(0, 14) : `App ${idVal.slice(-4)}`,
-        isCustom: true
-      };
-      competitors.push(newComp);
+      if (!/^\d+$/.test(idVal)) { showToast('请输入纯数字 Apple App ID'); return; }
+      if (competitors.some((c) => c.id === idVal)) { showToast('已在监控列表中'); return; }
+      competitors.push({ id: idVal, name: aliasVal || `App ${idVal}`, shortName: aliasVal ? aliasVal.slice(0, 14) : `App ${idVal.slice(-4)}`, isCustom: true });
       backfillCompetitorFromCachedTop100(idVal);
-      fetchCompetitorMetadataJsonp(newComp);
+      fetchAllCompetitorsBatchMeta(true);
       savePersistedState();
-
       document.getElementById('newCompIdInput').value = '';
       document.getElementById('newCompAliasInput').value = '';
       addCompPanel.classList.add('hidden');
       renderAll();
-      showToast(`已添加监控竞品：${newComp.name}`);
+      showToast('已添加自定义竞品');
     });
 
-    // 视图 2（单国 Top 100）交互
-    document.getElementById('countrySelectDropdown').addEventListener('change', (e) => {
-      selectCountryAndLoad(e.target.value);
-    });
-    document.getElementById('refreshSingleCountryBtn').addEventListener('click', () => {
-      enqueueCountryScans([selectedCountry], true);
-    });
-    document.getElementById('countryEmptyFetchBtn').addEventListener('click', () => {
-      enqueueCountryScans([selectedCountry], true);
-    });
-    document.getElementById('countryFilterAllBtn').addEventListener('click', () => {
-      countryOnlyCompetitors = false;
-      renderCountrySection();
-    });
-    document.getElementById('countryFilterCompBtn').addEventListener('click', () => {
-      countryOnlyCompetitors = true;
-      renderCountrySection();
-    });
-    document.getElementById('countryAppSearchInput').addEventListener('input', (e) => {
-      countrySearchQuery = e.target.value;
-      renderCountrySection();
-    });
+    document.getElementById('countrySelectDropdown').addEventListener('change', (e) => selectCountryAndLoad(e.target.value));
+    document.getElementById('refreshSingleCountryBtn').addEventListener('click', () => enqueueCountryScans([selectedCountry], true));
+    document.getElementById('countryEmptyFetchBtn').addEventListener('click', () => enqueueCountryScans([selectedCountry], true));
+    document.getElementById('countryFilterAllBtn').addEventListener('click', () => { countryOnlyCompetitors = false; renderCountrySection(); });
+    document.getElementById('countryFilterCompBtn').addEventListener('click', () => { countryOnlyCompetitors = true; renderCountrySection(); });
+    document.getElementById('countryAppSearchInput').addEventListener('input', (e) => { countrySearchQuery = e.target.value; renderCountrySection(); });
 
-    // 视图 3（单品 174 国详情）交互
-    document.getElementById('detailScanCoreBtn').addEventListener('click', () => {
-      enqueueCountryScans(CORE_OVERSEAS_CODES, true);
-      showToast('已加入队列：扫描核心 12 国');
-    });
-    document.getElementById('detailScanAllBtn').addEventListener('click', () => {
-      enqueueCountryScans(OVERSEAS_STORES.map((s) => s.code), false);
-      showToast('已加入队列：扫描全部 174 国');
-    });
+    document.getElementById('detailScanCoreBtn').addEventListener('click', () => enqueueCountryScans(CORE_OVERSEAS_CODES, true));
+    document.getElementById('detailScanAllBtn').addEventListener('click', () => enqueueCountryScans(OVERSEAS_STORES.map((s) => s.code), false));
     document.getElementById('detailScanUncheckedBtn').addEventListener('click', () => {
       const bKey = getBucketKey();
       const codes = OVERSEAS_STORES.filter((s) => chartBuckets[bKey][s.code].status === 'unchecked').map((s) => s.code);
-      if (codes.length === 0) {
-        showToast('没有未检测的国家');
-        return;
-      }
-      enqueueCountryScans(codes, false);
-      showToast(`已加入 ${codes.length} 个未检测国家`);
+      if (codes.length > 0) enqueueCountryScans(codes, false);
     });
     document.getElementById('detailRetryTimeoutBtn').addEventListener('click', () => {
       const cov = getBucketScanCoverage();
@@ -2563,24 +2259,19 @@
           b.classList.toggle('border-lark-blue', act);
           b.classList.toggle('ring-2', act);
           b.classList.toggle('ring-lark-blue/20', act);
-          b.classList.toggle('border-lark-border', !act);
+          b.classList.toggle('border-lark-border', !activeView);
         });
         renderDetailSection();
       });
     });
 
-    document.getElementById('detailStoreSearchInput').addEventListener('input', (e) => {
-      detailSearchQuery = e.target.value;
-      renderDetailSection();
-    });
-
+    document.getElementById('detailStoreSearchInput').addEventListener('input', (e) => { detailSearchQuery = e.target.value; renderDetailSection(); });
     document.getElementById('detailSortRankBtn').addEventListener('click', () => {
       detailSortAsc = !detailSortAsc;
       document.getElementById('detailSortArrow').textContent = detailSortAsc ? '↑' : '↓';
       renderDetailSection();
     });
 
-    // 每 10 秒自动刷新“最近更新”相对时间文本
     setInterval(() => {
       document.querySelectorAll('[data-rel-ts]').forEach((el) => {
         const ts = Number(el.getAttribute('data-rel-ts'));
@@ -2588,58 +2279,24 @@
       });
     }, 10000);
 
-    /**
-     * ============================================================================
-     * 9. 页面初始化：解析 URL 参数、补全竞品图标、自动巡检核心 12 国
-     * ============================================================================
-     */
+    // 启动初始化
     window.addEventListener('DOMContentLoaded', () => {
       loadPersistedState();
 
       const params = new URLSearchParams(window.location.search);
-      const chartParam = params.get('chart');
-      const genreParam = params.get('genre');
-      const tabParam = params.get('tab');
-      const countryParam = params.get('country');
-      const appParam = params.get('app');
-
-      if (chartParam === 'grossing') {
-        currentFeedType = 'topgrossingapplications';
-        lastPaidFeedType = 'topgrossingapplications';
-      } else if (chartParam === 'paid') {
-        currentFeedType = 'toppaidapplications';
-        lastPaidFeedType = 'toppaidapplications';
-      } else {
-        currentFeedType = 'topfreeapplications';
-      }
-
-      if (genreParam && GENRES.some((g) => g.id === genreParam)) {
-        currentGenreId = genreParam;
-      }
-
-      if (countryParam && STORE_MAP[countryParam.toUpperCase()]) {
-        selectedCountry = countryParam.toUpperCase();
-      }
-
-      if (appParam && competitors.some((c) => c.id === appParam.trim())) {
-        selectedAppId = appParam.trim();
-      }
-
-      if (tabParam === 'country' || tabParam === 'detail' || tabParam === 'overview') {
-        activeView = tabParam;
-      }
+      if (params.get('chart') === 'grossing') currentFeedType = 'topgrossingapplications';
+      if (params.get('genre') === 'all') currentGenreId = 'all';
+      if (params.get('country') && STORE_MAP[params.get('country').toUpperCase()]) selectedCountry = params.get('country').toUpperCase();
+      if (params.get('app') && competitors.some((c) => c.id === params.get('app').trim())) selectedAppId = params.get('app').trim();
+      if (['overview', 'compare', 'country', 'detail'].includes(params.get('tab'))) activeView = params.get('tab');
 
       renderAll();
 
-      // 1. JSONP 自动补全监控竞品高清图标与开发商信息
-      competitors.forEach((comp) => {
-        if (!appMetaCache[comp.id] || !appMetaCache[comp.id].icon) {
-          fetchCompetitorMetadataJsonp(comp);
-        }
-      });
+      // 1. 单次批量 JSONP 拉取全部 7 款竞品的横向对比元数据（按日缓存）
+      fetchAllCompetitorsBatchMeta(false);
 
-      // 2. 自动启动核心 12 国排行榜巡检（仅 12 次轻量请求即可算出全部 7 款竞品排行）
-      autoScanCoreIfNeeded();
+      // 2. 检查核心 12 国今日缓存：今日已有则 0 请求直接展示，没有则自动更新
+      autoScanCoreIfStale(false);
     });
   </script>
 </body>
