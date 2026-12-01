@@ -1,0 +1,1857 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>短剧竞品 App Store 全球上架监控面板（海外 174 商店）</title>
+  <!-- 引入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 引入 Inter 字体 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', '"PingFang SC"', '"Microsoft YaHei"', 'sans-serif'],
+          },
+          colors: {
+            lark: {
+              bg: '#f7f8fa',
+              border: '#e5e7eb',
+              text: '#1f2329',
+              sub: '#646a73',
+              muted: '#8f959e',
+              blue: '#3370ff',
+              blueHover: '#245bdb',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #d0d3d6; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #8f959e; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .animate-spin-fast { animation: spin 0.75s linear infinite; }
+  </style>
+</head>
+<body class="bg-lark-bg text-lark-text font-sans antialiased min-h-screen p-2.5 sm:p-4 lg:p-5">
+
+  <!-- 主容器：适配 Lark 文档内嵌宽度 -->
+  <div class="max-w-6xl mx-auto space-y-3.5">
+
+    <!-- 顶部主导航与全局控制卡片 -->
+    <div class="bg-white rounded-xl border border-lark-border shadow-2xs overflow-hidden">
+      <div class="p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-3.5">
+        <div class="space-y-1 min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-lg font-semibold tracking-tight text-lark-text">
+              短剧竞品 App Store 全球上架监控面板
+            </h1>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-blue-50 text-lark-blue border border-blue-200/70">
+              海外 174 商店（已排除 CN）
+            </span>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200/70">
+              超时自动重试：6s → +3s × 6次
+            </span>
+          </div>
+          <p class="text-xs text-lark-sub">
+            实时调用 Apple iTunes Lookup API 检测海外 174 个国家/地区上架状态。已测 = 可下载 + 已下架 + 超时异常，透明无遗漏。
+          </p>
+        </div>
+
+        <!-- 视图切换 Tabs -->
+        <div class="inline-flex items-center p-1 bg-lark-bg border border-lark-border rounded-lg shrink-0 self-start md:self-auto">
+          <button
+            id="tabBtnMatrix"
+            type="button"
+            class="px-3.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition cursor-pointer bg-white text-lark-blue shadow-2xs"
+          >
+            竞品总览对比
+          </button>
+          <button
+            id="tabBtnDetail"
+            type="button"
+            class="px-3.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition cursor-pointer text-lark-sub hover:text-lark-text"
+          >
+            单品 174 商店详情
+          </button>
+        </div>
+      </div>
+
+      <!-- 全局实时检测进度条（队列运行时显示） -->
+      <div id="globalProgressWrap" class="hidden px-4 sm:px-5 py-3 bg-blue-50/70 border-t border-blue-100 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2 text-lark-blue font-medium min-w-0">
+            <svg class="w-3.5 h-3.5 animate-spin-fast shrink-0" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+            </svg>
+            <span id="globalProgressText" class="truncate">正在初始化检测任务...</span>
+          </div>
+          <div class="flex items-center gap-2.5 shrink-0">
+            <span id="globalProgressPercent" class="font-mono font-semibold text-lark-blue tabular-nums">0%</span>
+            <button
+              id="stopQueueBtn"
+              type="button"
+              class="px-2.5 py-1 rounded-md bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-medium transition cursor-pointer"
+            >
+              停止检测
+            </button>
+          </div>
+        </div>
+        <div class="w-full h-1.5 bg-blue-100 rounded-full overflow-hidden">
+          <div id="globalProgressFill" class="h-full bg-lark-blue rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====================================================================== -->
+    <!-- 视图 1：竞品总览对比 (Overview)                                         -->
+    <!-- ====================================================================== -->
+    <div id="viewMatrix" class="space-y-3.5">
+
+      <!-- 4 项全局 KPI 卡片 -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-white rounded-xl border border-lark-border p-3.5 sm:p-4">
+          <div class="text-xs text-lark-sub">监控竞品数</div>
+          <div class="mt-1.5 flex items-baseline gap-1.5">
+            <span id="kpiTotalApps" class="text-xl sm:text-2xl font-semibold text-lark-text tabular-nums">7</span>
+            <span class="text-xs text-lark-muted">款短剧 App</span>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-lark-border p-3.5 sm:p-4">
+          <div class="text-xs text-lark-sub">发现下架竞品数</div>
+          <div class="mt-1.5 flex items-baseline gap-1.5">
+            <span id="kpiBlockedApps" class="text-xl sm:text-2xl font-semibold text-rose-600 tabular-nums">0</span>
+            <span id="kpiBlockedStoresSub" class="text-xs text-lark-muted">累计 0 国次下架</span>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-lark-border p-3.5 sm:p-4">
+          <div class="text-xs text-lark-sub">累计超时异常数</div>
+          <div class="mt-1.5 flex items-baseline gap-1.5">
+            <span id="kpiTotalTimeouts" class="text-xl sm:text-2xl font-semibold text-amber-600 tabular-nums">0</span>
+            <span class="text-xs text-lark-muted">国次待重试</span>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-lark-border p-3.5 sm:p-4">
+          <div class="text-xs text-lark-sub">总检测覆盖率</div>
+          <div class="mt-1.5 flex items-baseline gap-1.5">
+            <span id="kpiCoverage" class="text-xl sm:text-2xl font-semibold text-lark-blue tabular-nums">0%</span>
+            <span id="kpiCoverageSub" class="text-xs text-lark-muted tabular-nums">0 / 1218</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 竞品总览主卡片 -->
+      <div class="bg-white rounded-xl border border-lark-border shadow-2xs overflow-hidden">
+        <!-- 工具栏 -->
+        <div class="p-3.5 sm:p-4 border-b border-lark-border flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              id="scanAllCoreBtn"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium text-white bg-lark-blue rounded-lg hover:bg-lark-blueHover transition cursor-pointer"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+              </svg>
+              <span>检测全部核心 12 国</span>
+            </button>
+
+            <button
+              id="scanAllFullBtn"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium text-lark-text bg-white border border-lark-border rounded-lg hover:border-lark-blue hover:text-lark-blue hover:bg-blue-50/40 transition cursor-pointer"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span>全量 174 国</span>
+            </button>
+
+            <!-- 全局重试全部超时项按钮 -->
+            <button
+              id="retryAllTimeoutsBtn"
+              type="button"
+              disabled
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg border transition disabled:opacity-45 disabled:cursor-not-allowed bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100/80 cursor-pointer"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              <span>重试全部超时项</span>
+              <span id="retryAllTimeoutsBadge" class="px-1.5 py-0.2 rounded-full text-[11px] font-semibold bg-amber-600 text-white tabular-nums">0</span>
+            </button>
+
+            <button
+              id="exportCsvBtn"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium text-lark-text bg-white border border-lark-border rounded-lg hover:bg-gray-50 transition cursor-pointer"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              <span>导出 CSV</span>
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2 shrink-0">
+            <button
+              id="clearAllCacheBtn"
+              type="button"
+              class="px-2.5 py-1.5 text-xs font-medium text-lark-sub bg-white border border-lark-border rounded-lg hover:text-rose-600 hover:border-rose-200 hover:bg-rose-50/40 transition cursor-pointer"
+            >
+              清除全部缓存
+            </button>
+            <button
+              id="toggleAddAppBtn"
+              type="button"
+              class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium text-lark-blue bg-blue-50/70 border border-blue-200/80 rounded-lg hover:bg-blue-100/70 transition cursor-pointer"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+              </svg>
+              <span>添加自定义竞品</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 添加自定义竞品折叠表单 -->
+        <div id="addAppPanel" class="hidden px-4 py-3 bg-gray-50/80 border-b border-lark-border">
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+            <input
+              id="newAppIdInput"
+              type="text"
+              placeholder="输入 Apple App ID（纯数字，如 6445905219）"
+              class="flex-1 px-3 py-1.5 text-sm bg-white border border-lark-border rounded-lg focus:outline-none focus:border-lark-blue focus:ring-2 focus:ring-blue-100"
+            />
+            <input
+              id="newAppAliasInput"
+              type="text"
+              placeholder="可选别名（留空则自动拉取商店名称）"
+              class="flex-1 px-3 py-1.5 text-sm bg-white border border-lark-border rounded-lg focus:outline-none focus:border-lark-blue focus:ring-2 focus:ring-blue-100"
+            />
+            <div class="flex items-center gap-2 shrink-0">
+              <button
+                id="confirmAddAppBtn"
+                type="button"
+                class="px-3.5 py-1.5 text-sm font-medium text-white bg-lark-blue rounded-lg hover:bg-lark-blueHover transition cursor-pointer"
+              >
+                确认添加
+              </button>
+              <button
+                id="cancelAddAppBtn"
+                type="button"
+                class="px-3 py-1.5 text-sm font-medium text-lark-sub bg-white border border-lark-border rounded-lg hover:bg-gray-50 transition cursor-pointer"
+              >
+                取消
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 竞品对比表格 -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-lark-border bg-gray-50/60 text-xs font-medium text-lark-sub select-none">
+                <th class="py-3 pl-4 sm:pl-5 pr-3 whitespace-nowrap">竞品 App</th>
+                <th class="py-3 px-3 whitespace-nowrap">当前状态</th>
+                <th class="py-3 px-3 whitespace-nowrap">检测进度</th>
+                <th class="py-3 px-3 whitespace-nowrap text-center">可下载</th>
+                <th class="py-3 px-3 whitespace-nowrap min-w-[140px]">被屏蔽</th>
+                <th class="py-3 px-3 whitespace-nowrap min-w-[140px]">超时 / 异常</th>
+                <th class="py-3 pl-3 pr-4 sm:pr-5 whitespace-nowrap text-right">操作</th>
+              </tr>
+            </thead>
+            <tbody id="matrixTableBody" class="divide-y divide-lark-border/70 text-sm">
+              <!-- 动态渲染竞品行 -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====================================================================== -->
+    <!-- 视图 2：单品 174 商店详情 (Single App Store Detail)                     -->
+    <!-- ====================================================================== -->
+    <div id="viewDetail" class="hidden space-y-3.5">
+
+      <!-- 顶部横向竞品快速切换条 -->
+      <div class="bg-white rounded-xl border border-lark-border p-2.5 sm:p-3">
+        <div id="detailAppSwitcher" class="flex items-center gap-2 overflow-x-auto pb-0.5">
+          <!-- 动态渲染竞品胶囊按钮 -->
+        </div>
+      </div>
+
+      <!-- 单品详情主卡片 -->
+      <div class="bg-white rounded-xl border border-lark-border shadow-2xs overflow-hidden">
+        <!-- 当前选中 App 元数据与批量操作 -->
+        <div class="p-4 sm:p-5 border-b border-lark-border flex flex-col md:flex-row md:items-center justify-between gap-3.5">
+          <div class="flex items-center gap-3 min-w-0">
+            <img
+              id="detailAppIcon"
+              src="https://placehold.co/48x48/E5E7EB/6B7280?text=APP"
+              alt="App Icon"
+              onerror="this.src='https://placehold.co/48x48/E5E7EB/6B7280?text=APP'"
+              class="w-11 h-11 rounded-xl border border-black/10 shrink-0 object-cover bg-white"
+            />
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <h2 id="detailAppName" class="text-sm sm:text-base font-semibold text-lark-text truncate">—</h2>
+                <span id="detailAppIdBadge" class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-gray-100 text-lark-sub">ID: —</span>
+                <span id="detailAppVersion" class="hidden text-[11px] px-1.5 py-0.5 rounded bg-blue-50 text-lark-blue">v-</span>
+              </div>
+              <p id="detailAppSeller" class="text-xs text-lark-sub truncate mt-0.5">海外 174 商店（已排除 CN）</p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              id="detailCheckCoreBtn"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium text-white bg-lark-blue rounded-lg hover:bg-lark-blueHover transition cursor-pointer"
+            >
+              <span>核心 12 国</span>
+            </button>
+            <button
+              id="detailCheckAllBtn"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium text-lark-text bg-white border border-lark-border rounded-lg hover:border-lark-blue hover:text-lark-blue transition cursor-pointer"
+            >
+              <span>全部 174 商店</span>
+            </button>
+            <button
+              id="detailCheckUncheckedBtn"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium text-lark-text bg-white border border-lark-border rounded-lg hover:bg-gray-50 transition cursor-pointer"
+            >
+              <span>仅测未检测</span>
+            </button>
+            <button
+              id="detailRetryTimeoutBtn"
+              type="button"
+              disabled
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg border transition disabled:opacity-45 disabled:cursor-not-allowed bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100/80 cursor-pointer"
+            >
+              <span>仅重试超时</span>
+              <span id="detailRetryTimeoutBadge" class="px-1.5 py-0.2 rounded-full text-[11px] font-semibold bg-amber-600 text-white tabular-nums">0</span>
+            </button>
+            <button
+              id="detailClearCacheBtn"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-lark-sub bg-white border border-lark-border rounded-lg hover:text-rose-600 hover:border-rose-200 hover:bg-rose-50/40 transition cursor-pointer"
+            >
+              <span>清空缓存</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 5 态统计筛选卡片 + 搜索框 -->
+        <div class="px-4 sm:px-5 py-3 bg-gray-50/60 border-b border-lark-border flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2" id="detailFilterTabs">
+            <button
+              data-filter="all"
+              class="detail-filter-tab inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border transition cursor-pointer bg-white text-lark-text border-lark-blue ring-2 ring-lark-blue/20"
+            >
+              <span>全部</span>
+              <span id="detailCountAll" class="px-1.5 py-0.5 text-xs rounded-md bg-gray-100 text-lark-text font-semibold tabular-nums">174</span>
+            </button>
+
+            <button
+              data-filter="blocked"
+              class="detail-filter-tab inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border transition cursor-pointer bg-white text-rose-600 border-lark-border hover:bg-rose-50/60"
+            >
+              <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+              <span>被屏蔽</span>
+              <span id="detailCountBlocked" class="px-1.5 py-0.5 text-xs rounded-md bg-rose-50 text-rose-600 font-semibold tabular-nums">0</span>
+            </button>
+
+            <button
+              data-filter="timeout"
+              class="detail-filter-tab inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border transition cursor-pointer bg-white text-amber-700 border-lark-border hover:bg-amber-50/60"
+            >
+              <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+              <span>超时/异常</span>
+              <span id="detailCountTimeout" class="px-1.5 py-0.5 text-xs rounded-md bg-amber-50 text-amber-700 font-semibold tabular-nums">0</span>
+            </button>
+
+            <button
+              data-filter="available"
+              class="detail-filter-tab inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border transition cursor-pointer bg-white text-emerald-700 border-lark-border hover:bg-emerald-50/60"
+            >
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+              <span>可下载</span>
+              <span id="detailCountAvailable" class="px-1.5 py-0.5 text-xs rounded-md bg-emerald-50 text-emerald-700 font-semibold tabular-nums">0</span>
+            </button>
+
+            <button
+              data-filter="unchecked"
+              class="detail-filter-tab inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border transition cursor-pointer bg-white text-lark-sub border-lark-border hover:bg-gray-100"
+            >
+              <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+              <span>未检测</span>
+              <span id="detailCountUnchecked" class="px-1.5 py-0.5 text-xs rounded-md bg-gray-100 text-lark-sub font-semibold tabular-nums">174</span>
+            </button>
+          </div>
+
+          <div class="relative w-full lg:w-56">
+            <svg class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <input
+              id="detailSearchInput"
+              type="text"
+              placeholder="搜索商店名称或代码 (如 US)"
+              class="w-full pl-9 pr-3 py-1.5 text-sm bg-white border border-lark-border rounded-lg focus:outline-none focus:border-lark-blue focus:ring-2 focus:ring-blue-100 transition"
+            />
+          </div>
+        </div>
+
+        <!-- 174 商店详情表格 -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-lark-border bg-gray-50/50 text-xs font-medium text-lark-sub select-none">
+                <th class="py-3 pl-4 sm:pl-5 pr-3 whitespace-nowrap">商店</th>
+                <th class="py-3 px-3 whitespace-nowrap">
+                  <button
+                    id="detailSortStatusBtn"
+                    type="button"
+                    class="inline-flex items-center gap-1 hover:text-lark-text transition cursor-pointer font-medium"
+                    title="点击切换状态排序方向"
+                  >
+                    <span>状态</span>
+                    <span id="detailSortArrow" class="text-lark-blue font-semibold">↑</span>
+                  </button>
+                </th>
+                <th class="py-3 px-3 whitespace-nowrap hidden md:table-cell">起始</th>
+                <th class="py-3 px-3 whitespace-nowrap hidden sm:table-cell">最近检测</th>
+                <th class="py-3 px-3 whitespace-nowrap text-center">测试</th>
+                <th class="py-3 pl-3 pr-4 sm:pr-5 whitespace-nowrap text-right">立即检测</th>
+              </tr>
+            </thead>
+            <tbody id="detailTableBody" class="divide-y divide-lark-border/70 text-sm">
+              <!-- 动态渲染 174 行 -->
+            </tbody>
+          </table>
+
+          <div id="detailEmptyState" class="hidden py-12 text-center text-sm text-lark-sub">
+            没有找到符合条件的海外商店
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 底部技术与内嵌参数说明 -->
+    <div class="px-1 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-1.5 text-[11px] text-lark-muted">
+      <div>
+        数据源：Apple iTunes Lookup API (JSONP) · URL 参数：<code class="px-1 py-0.5 rounded bg-gray-200/70 text-lark-sub">?id=1636235979</code> 或 <code class="px-1 py-0.5 rounded bg-gray-200/70 text-lark-sub">?tab=detail&amp;app=6464002625</code>
+      </div>
+      <div>
+        渐进重试策略：初始 6s → 超时每次 +3s（9/12/15/18/21/24s），最多重试 6 次 · 已排除 CN
+      </div>
+    </div>
+  </div>
+
+  <!-- 轻量 Toast 提示（替代 alert） -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 px-4 py-2 rounded-lg bg-lark-text text-white text-xs sm:text-sm shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 z-50">
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * 1. 预置 7 款短剧竞品 + 完整海外 174 商店列表（严格排除 CN）
+     * ============================================================================
+     */
+    const DEFAULT_COMPETITORS = [
+      { id: '1636235979', name: 'ReelShort - Stream Drama & TV', shortName: 'ReelShort', isCustom: false },
+      { id: '6464002625', name: 'ShortMax - Short Dramas & TV', shortName: 'ShortMax', isCustom: false },
+      { id: '6445905219', name: 'DramaBox - Stream Drama Shorts', shortName: 'DramaBox', isCustom: false },
+      { id: '6504849169', name: 'NetShort - Popular Dramas & TV', shortName: 'NetShort', isCustom: false },
+      { id: '6448176203', name: 'GoodShort - Short Dramas Hub', shortName: 'GoodShort', isCustom: false },
+      { id: '6754134922', name: 'PineDrama - Short Dramas', shortName: 'PineDrama', isCustom: false },
+      { id: '6670430706', name: 'DramaWave - Dramas & Reels', shortName: 'DramaWave', isCustom: false }
+    ];
+
+    // 12 个核心海外市场（自动快速巡检）
+    const CORE_OVERSEAS_CODES = ['US', 'JP', 'KR', 'TW', 'HK', 'SG', 'GB', 'DE', 'FR', 'AU', 'CA', 'BR'];
+
+    // 完整 174 个海外 Apple App Store 商店（严格排除 CN 中国大陆）
+    const RAW_OVERSEAS_STOREFRONTS = `
+      US|美国|🇺🇸, JP|日本|🇯🇵, KR|韩国|🇰🇷, TW|台湾|🇹🇼, HK|香港|🇭🇰,
+      SG|新加坡|🇸🇬, GB|英国|🇬🇧, DE|德国|🇩🇪, FR|法国|🇫🇷, AU|澳大利亚|🇦🇺,
+      CA|加拿大|🇨🇦, BR|巴西|🇧🇷, MO|澳门|🇲🇴, ID|印度尼西亚|🇮🇩, MY|马来西亚|🇲🇾,
+      TH|泰国|🇹🇭, PH|菲律宾|🇵🇭, VN|越南|🇻🇳, IN|印度|🇮🇳, MX|墨西哥|🇲🇽,
+      ES|西班牙|🇪🇸, IT|意大利|🇮🇹, NL|荷兰|🇳🇱, SE|瑞典|🇸🇪, CH|瑞士|🇨🇭,
+      AE|阿拉伯联合酋长国|🇦🇪, SA|沙特阿拉伯|🇸🇦, TR|土耳其|🇹🇷, RU|俄罗斯|🇷🇺, NZ|新西兰|🇳🇿,
+      AF|阿富汗|🇦🇫, AZ|阿塞拜疆|🇦🇿, IE|爱尔兰|🇮🇪, EE|爱沙尼亚|🇪🇪, PG|巴布亚新几内亚|🇵🇬,
+      PK|巴基斯坦|🇵🇰, BY|白俄罗斯|🇧🇾, BG|保加利亚|🇧🇬, BE|比利时|🇧🇪, PL|波兰|🇵🇱,
+      BT|不丹|🇧🇹, FJ|斐济|🇫🇯, FI|芬兰|🇫🇮, KZ|哈萨克斯坦|🇰🇿, KH|柬埔寨|🇰🇭,
+      LA|老挝|🇱🇦, MV|马尔代夫|🇲🇻, MN|蒙古|🇲🇳, FM|密克罗尼西亚|🇫🇲, MM|缅甸|🇲🇲,
+      ZA|南非|🇿🇦, NR|瑙鲁|🇳🇷, NP|尼泊尔|🇳🇵, PW|帕劳|🇵🇼, PT|葡萄牙|🇵🇹,
+      LK|斯里兰卡|🇱🇰, SB|所罗门群岛|🇸🇧, TO|汤加|🇹🇴, VU|瓦努阿图|🇻🇺, GT|危地马拉|🇬🇹,
+      BN|文莱|🇧🇳, UA|乌克兰|🇺🇦, UZ|乌兹别克斯坦|🇺🇿, GR|希腊|🇬🇷, AL|阿尔巴尼亚|🇦🇱,
+      DZ|阿尔及利亚|🇩🇿, AR|阿根廷|🇦🇷, OM|阿曼|🇴🇲, EG|埃及|🇪🇬, AO|安哥拉|🇦🇴,
+      AI|安圭拉|🇦🇮, AG|安提瓜和巴布达|🇦🇬, AT|奥地利|🇦🇹, BB|巴巴多斯|🇧🇧, BS|巴哈马|🇧🇸,
+      PY|巴拉圭|🇵🇾, BH|巴林|🇧🇭, PA|巴拿马|🇵🇦, BM|百慕大|🇧🇲, MK|北马其顿|🇲🇰,
+      BJ|贝宁|🇧🇯, IS|冰岛|🇮🇸, BA|波斯尼亚和黑塞哥维那|🇧🇦, BO|玻利维亚|🇧🇴, BZ|伯利兹|🇧🇿,
+      BW|博茨瓦纳|🇧🇼, BF|布基纳法索|🇧🇫, DK|丹麦|🇩🇰, DO|多米尼加共和国|🇩🇴, DM|多米尼克|🇩🇲,
+      EC|厄瓜多尔|🇪🇨, CV|佛得角|🇨🇻, GM|冈比亚|🇬🇲, CG|刚果共和国|🇨🇬, CD|刚果民主共和国|🇨🇩,
+      CO|哥伦比亚|🇨🇴, CR|哥斯达黎加|🇨🇷, GD|格林纳达|🇬🇩, GE|格鲁吉亚|🇬🇪, GY|圭亚那|🇬🇾,
+      ME|黑山|🇲🇪, HN|洪都拉斯|🇭🇳, KG|吉尔吉斯斯坦|🇰🇬, GW|几内亚比绍|🇬🇼, GH|加纳|🇬🇭,
+      GA|加蓬|🇬🇦, CZ|捷克|🇨🇿, ZW|津巴布韦|🇿🇼, CM|喀麦隆|🇨🇲, QA|卡塔尔|🇶🇦,
+      KY|开曼群岛|🇰🇾, XK|科索沃|🇽🇰, CI|科特迪瓦|🇨🇮, KW|科威特|🇰🇼, HR|克罗地亚|🇭🇷,
+      KE|肯尼亚|🇰🇪, LV|拉脱维亚|🇱🇻, LB|黎巴嫩|🇱🇧, LT|立陶宛|🇱🇹, LR|利比里亚|🇱🇷,
+      LY|利比亚|🇱🇾, LU|卢森堡|🇱🇺, RW|卢旺达|🇷🇼, RO|罗马尼亚|🇷🇴, MG|马达加斯加|🇲🇬,
+      MT|马耳他|🇲🇹, MW|马拉维|🇲🇼, ML|马里|🇲🇱, MU|毛里求斯|🇲🇺, MR|毛里塔尼亚|🇲🇷,
+      MS|蒙特塞拉特|🇲🇸, PE|秘鲁|🇵🇪, MD|摩尔多瓦|🇲🇩, MA|摩洛哥|🇲🇦, MZ|莫桑比克|🇲🇿,
+      NA|纳米比亚|🇳🇦, NI|尼加拉瓜|🇳🇮, NE|尼日尔|🇳🇪, NG|尼日利亚|🇳🇬, NO|挪威|🇳🇴,
+      SV|萨尔瓦多|🇸🇻, RS|塞尔维亚|🇷🇸, SL|塞拉利昂|🇸🇱, SN|塞内加尔|🇸🇳, CY|塞浦路斯|🇨🇾,
+      SC|塞舌尔|🇸🇨, ST|圣多美和普林西比|🇸🇹, KN|圣基茨和尼维斯|🇰🇳, LC|圣卢西亚|🇱🇨, VC|圣文森特和格林纳丁斯|🇻🇨,
+      SK|斯洛伐克|🇸🇰, SI|斯洛文尼亚|🇸🇮, SZ|斯威士兰|🇸🇿, SR|苏里南|🇸🇷, TJ|塔吉克斯坦|🇹🇯,
+      TZ|坦桑尼亚|🇹🇿, TC|特克斯和凯科斯群岛|🇹🇨, TT|特立尼达和多巴哥|🇹🇹, TN|突尼斯|🇹🇳, TM|土库曼斯坦|🇹🇲,
+      VE|委内瑞拉|🇻🇪, UG|乌干达|🇺🇬, UY|乌拉圭|🇺🇾, HU|匈牙利|🇭🇺, JM|牙买加|🇯🇲,
+      AM|亚美尼亚|🇦🇲, YE|也门|🇾🇪, IQ|伊拉克|🇮🇶, IL|以色列|🇮🇱, VG|英属维尔京群岛|🇻🇬,
+      JO|约旦|🇯🇴, ZM|赞比亚|🇿🇲, TD|乍得|🇹🇩, CL|智利|🇨🇱
+    `;
+
+    const OVERSEAS_STORES = RAW_OVERSEAS_STOREFRONTS
+      .split(',')
+      .map((item) => item.trim())
+      .filter(Boolean)
+      .map((item, idx) => {
+        const [code, name, flag] = item.split('|');
+        return { code, name, flag, index: idx };
+      });
+
+    const STORE_MAP = Object.fromEntries(OVERSEAS_STORES.map((s) => [s.code, s]));
+
+    // 排序权重：已下架 > 超时/异常 > 重试中/检测中 > 可下载 > 未检测
+    const STATUS_WEIGHT = {
+      blocked: 1,
+      timeout: 2,
+      retrying: 3,
+      checking: 4,
+      available: 5,
+      unchecked: 6
+    };
+
+    // 渐进超时重试参数
+    const INITIAL_TIMEOUT_MS = 6000;     // 首次请求 6 秒
+    const RETRY_INCREMENT_MS = 3000;     // 每次重试 +3 秒 (9s, 12s, 15s, 18s, 21s, 24s)
+    const MAX_RETRIES = 6;               // 最多自动重试 6 次
+    const RETRY_COOLDOWN_MS = 1000;      // 重试前冷却 1 秒
+
+    const STORAGE_KEY = 'shortdrama_competitor_monitor_v3';
+
+    /**
+     * ============================================================================
+     * 2. 全局应用状态与本地持久化
+     * ============================================================================
+     */
+    let activeTab = 'matrix';            // 'matrix' | 'detail'
+    let competitors = [];
+    let selectedAppId = '1636235979';
+    let appStoreStates = {};             // { [appId]: { [code]: StoreRecord } }
+    let appMetaCache = {};               // { [appId]: { name, icon, version, developer } }
+
+    // 单品详情视图状态
+    let detailFilter = 'all';            // 'all' | 'blocked' | 'timeout' | 'available' | 'unchecked'
+    let detailSortAsc = true;
+    let detailSearch = '';
+    let expandedCodes = new Set();
+
+    // 全局防限流队列 + 取消令牌
+    const MAX_CONCURRENCY = 3;
+    const DISPATCH_INTERVAL_MS = 220;
+    let taskQueue = [];                  // [{ appId, code, key }]
+    let queuedKeys = new Set();
+    let activeCount = 0;
+    let batchTotal = 0;
+    let batchDone = 0;
+    let lastDispatchTs = 0;
+    let dispatchTimer = null;
+    let currentScanningLabel = '';
+    let queueRunToken = 0;               // 每次停止检测自增，用于立即终止所有进行中的重试定时器与回调
+    let activeTimers = new Set();        // 追踪所有待触发的 setTimeout，方便停止时立即清理
+
+    function createEmptyStoreRecord() {
+      return {
+        status: 'unchecked',             // 'available' | 'blocked' | 'timeout' | 'unchecked' | 'checking' | 'retrying'
+        prevStatus: 'unchecked',
+        firstBlockedAt: null,
+        lastCheckedAt: null,
+        testCount: 0,
+        retryAttempt: 0,                 // 当前正在进行的重试次数 (1..6)
+        retryWaitSec: 6,                 // 当前尝试的超时秒数
+        lastRetriesUsed: 0,              // 上次最终结果消耗的重试次数
+        lastErrorReason: '',
+        history: []
+      };
+    }
+
+    function ensureAppState(appId) {
+      if (!appStoreStates[appId]) appStoreStates[appId] = {};
+      OVERSEAS_STORES.forEach((s) => {
+        if (!appStoreStates[appId][s.code]) {
+          appStoreStates[appId][s.code] = createEmptyStoreRecord();
+        }
+      });
+    }
+
+    function loadPersistedState() {
+      let saved = null;
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) saved = JSON.parse(raw);
+      } catch (e) {}
+
+      const customList = (saved && Array.isArray(saved.customCompetitors)) ? saved.customCompetitors : [];
+      competitors = [
+        ...DEFAULT_COMPETITORS.map((c) => ({ ...c })),
+        ...customList.filter((c) => !DEFAULT_COMPETITORS.some((d) => d.id === c.id))
+      ];
+
+      appMetaCache = (saved && saved.appMetaCache) ? saved.appMetaCache : {};
+      const savedStates = (saved && saved.appStoreStates) ? saved.appStoreStates : {};
+
+      competitors.forEach((comp) => {
+        ensureAppState(comp.id);
+        const compSaved = savedStates[comp.id] || {};
+        OVERSEAS_STORES.forEach((s) => {
+          if (compSaved[s.code]) {
+            const r = compSaved[s.code];
+            let cleanStatus = r.status;
+            if (cleanStatus === 'checking' || cleanStatus === 'retrying') {
+              cleanStatus = r.prevStatus || 'unchecked';
+            }
+            if (cleanStatus === 'error') cleanStatus = 'timeout';
+            appStoreStates[comp.id][s.code] = {
+              ...createEmptyStoreRecord(),
+              status: cleanStatus || 'unchecked',
+              prevStatus: cleanStatus || 'unchecked',
+              firstBlockedAt: r.firstBlockedAt || null,
+              lastCheckedAt: r.lastCheckedAt || null,
+              testCount: r.testCount || 0,
+              lastRetriesUsed: r.lastRetriesUsed || 0,
+              lastErrorReason: r.lastErrorReason || '',
+              history: Array.isArray(r.history) ? r.history : []
+            };
+          }
+        });
+      });
+    }
+
+    function savePersistedState() {
+      try {
+        const compactStates = {};
+        competitors.forEach((comp) => {
+          const map = appStoreStates[comp.id] || {};
+          const sub = {};
+          Object.keys(map).forEach((code) => {
+            const r = map[code];
+            const finalSt = (r.status === 'checking' || r.status === 'retrying') ? (r.prevStatus || 'unchecked') : r.status;
+            if (finalSt !== 'unchecked' || r.testCount > 0) {
+              sub[code] = {
+                status: finalSt,
+                firstBlockedAt: r.firstBlockedAt,
+                lastCheckedAt: r.lastCheckedAt,
+                testCount: r.testCount,
+                lastRetriesUsed: r.lastRetriesUsed || 0,
+                lastErrorReason: r.lastErrorReason || '',
+                history: r.history
+              };
+            }
+          });
+          compactStates[comp.id] = sub;
+        });
+
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          customCompetitors: competitors.filter((c) => c.isCustom),
+          appMetaCache,
+          appStoreStates: compactStates
+        }));
+      } catch (e) {}
+    }
+
+    /**
+     * ============================================================================
+     * 3. JSONP 请求封装 + 渐进超时自动重试机制（6s -> 9s -> 12s -> 15s -> 18s -> 21s -> 24s）
+     * ============================================================================
+     */
+    function trackedDelay(ms, runToken) {
+      return new Promise((resolve) => {
+        if (runToken !== queueRunToken) {
+          resolve(false);
+          return;
+        }
+        const id = setTimeout(() => {
+          activeTimers.delete(id);
+          resolve(runToken === queueRunToken);
+        }, ms);
+        activeTimers.add(id);
+      });
+    }
+
+    function fetchItunesJsonpOnce(appId, countryCode, timeoutMs, runToken) {
+      return new Promise((resolve) => {
+        if (runToken !== undefined && runToken !== queueRunToken) {
+          resolve({ status: 'aborted', data: null, elapsedMs: 0 });
+          return;
+        }
+
+        const startTs = Date.now();
+        const cbName = `itunes_cb_${appId}_${countryCode}_${startTs}_${Math.floor(Math.random() * 100000)}`;
+        const script = document.createElement('script');
+        let done = false;
+
+        const cleanup = () => {
+          try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+          if (script.parentNode) script.parentNode.removeChild(script);
+        };
+
+        const timerId = setTimeout(() => {
+          activeTimers.delete(timerId);
+          if (done) return;
+          done = true;
+          cleanup();
+          resolve({
+            status: (runToken !== undefined && runToken !== queueRunToken) ? 'aborted' : 'timeout',
+            data: null,
+            reason: '请求超时',
+            elapsedMs: Date.now() - startTs
+          });
+        }, timeoutMs);
+        activeTimers.add(timerId);
+
+        window[cbName] = (res) => {
+          if (done) return;
+          done = true;
+          clearTimeout(timerId);
+          activeTimers.delete(timerId);
+          cleanup();
+
+          if (runToken !== undefined && runToken !== queueRunToken) {
+            resolve({ status: 'aborted', data: null, elapsedMs: Date.now() - startTs });
+            return;
+          }
+
+          if (res && typeof res.resultCount === 'number') {
+            if (res.resultCount > 0 && res.results && res.results[0]) {
+              resolve({ status: 'available', data: res.results[0], elapsedMs: Date.now() - startTs });
+            } else {
+              resolve({ status: 'blocked', data: null, elapsedMs: Date.now() - startTs });
+            }
+          } else {
+            resolve({ status: 'timeout', data: null, reason: '返回格式异常', elapsedMs: Date.now() - startTs });
+          }
+        };
+
+        script.onerror = () => {
+          if (done) return;
+          done = true;
+          clearTimeout(timerId);
+          activeTimers.delete(timerId);
+          cleanup();
+          resolve({
+            status: (runToken !== undefined && runToken !== queueRunToken) ? 'aborted' : 'timeout',
+            data: null,
+            reason: '网络/脚本加载异常',
+            elapsedMs: Date.now() - startTs
+          });
+        };
+
+        script.src = `https://itunes.apple.com/lookup?id=${encodeURIComponent(appId)}&country=${countryCode.toLowerCase()}&callback=${cbName}&_t=${startTs}`;
+        document.body.appendChild(script);
+      });
+    }
+
+    /**
+     * 带自动递增超时重试的请求函数：
+     * - 第 0 次尝试：6s
+     * - 第 1~6 次重试：每次 +3s (9s, 12s, 15s, 18s, 21s, 24s)，重试前冷却 1000ms
+     */
+    async function fetchItunesWithProgressiveRetry(appId, countryCode, runToken, onAttemptUpdate) {
+      let lastReason = '请求超时';
+
+      for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+        if (runToken !== queueRunToken) {
+          return { status: 'aborted', data: null, attempt, elapsedMs: 0 };
+        }
+
+        const timeoutMs = INITIAL_TIMEOUT_MS + attempt * RETRY_INCREMENT_MS;
+        const timeoutSec = Math.round(timeoutMs / 1000);
+
+        if (attempt > 0) {
+          // 冷却 1s 后再发起重试
+          if (onAttemptUpdate) onAttemptUpdate(attempt, timeoutSec);
+          const ok = await trackedDelay(RETRY_COOLDOWN_MS, runToken);
+          if (!ok) return { status: 'aborted', data: null, attempt, elapsedMs: 0 };
+        } else {
+          if (onAttemptUpdate) onAttemptUpdate(0, timeoutSec);
+        }
+
+        const res = await fetchItunesJsonpOnce(appId, countryCode, timeoutMs, runToken);
+        if (res.status === 'aborted') {
+          return { status: 'aborted', data: null, attempt, elapsedMs: res.elapsedMs };
+        }
+        if (res.status === 'available' || res.status === 'blocked') {
+          return {
+            status: res.status,
+            data: res.data,
+            attempt,
+            timeoutSec,
+            elapsedMs: res.elapsedMs
+          };
+        }
+
+        lastReason = res.reason || '请求超时';
+      }
+
+      const maxWaitSec = Math.round((INITIAL_TIMEOUT_MS + MAX_RETRIES * RETRY_INCREMENT_MS) / 1000);
+      return {
+        status: 'timeout',
+        data: null,
+        attempt: MAX_RETRIES,
+        maxWaitSec,
+        reason: lastReason,
+        elapsedMs: 0
+      };
+    }
+
+    function fetchCompetitorMetadata(comp) {
+      fetchItunesJsonpOnce(comp.id, 'US', 8000, undefined).then((res) => {
+        if (res.status === 'available' && res.data) {
+          appMetaCache[comp.id] = {
+            name: res.data.trackName || comp.name,
+            icon: res.data.artworkUrl100 || res.data.artworkUrl60 || '',
+            version: res.data.version || '',
+            developer: res.data.sellerName || res.data.artistName || ''
+          };
+          if (comp.isCustom && comp.name.startsWith('App ')) {
+            comp.name = appMetaCache[comp.id].name;
+            comp.shortName = comp.name.split(/[-–—:|]/)[0].trim().slice(0, 14) || comp.name;
+          }
+          savePersistedState();
+          renderCurrentView();
+        }
+      });
+    }
+
+    /**
+     * ============================================================================
+     * 4. 全局防限流检测队列（3 并发 / 220ms 间隔 / 支持平滑终止）
+     * ============================================================================
+     */
+    function enqueueTasks(tasks, prioritize = false) {
+      let added = 0;
+      tasks.forEach(({ appId, code }) => {
+        ensureAppState(appId);
+        const rec = appStoreStates[appId][code];
+        const key = `${appId}_${code}`;
+        if (!rec || rec.status === 'checking' || rec.status === 'retrying' || queuedKeys.has(key)) return;
+
+        queuedKeys.add(key);
+        if (prioritize) {
+          taskQueue.unshift({ appId, code, key });
+        } else {
+          taskQueue.push({ appId, code, key });
+        }
+        added++;
+      });
+
+      if (added > 0) {
+        if (activeCount === 0 && batchDone === batchTotal) {
+          batchTotal = added;
+          batchDone = 0;
+        } else {
+          batchTotal += added;
+        }
+      }
+
+      updateGlobalProgressUI();
+      scheduleDispatch();
+    }
+
+    function scheduleDispatch() {
+      if (dispatchTimer) return;
+      if (activeCount >= MAX_CONCURRENCY || taskQueue.length === 0) {
+        if (activeCount === 0 && taskQueue.length === 0) {
+          batchTotal = 0;
+          batchDone = 0;
+          currentScanningLabel = '';
+          updateGlobalProgressUI();
+        }
+        return;
+      }
+
+      const waitMs = Math.max(0, DISPATCH_INTERVAL_MS - (Date.now() - lastDispatchTs));
+      dispatchTimer = setTimeout(() => {
+        dispatchTimer = null;
+        if (activeCount < MAX_CONCURRENCY && taskQueue.length > 0) {
+          runNextTask();
+          scheduleDispatch();
+        }
+      }, waitMs);
+    }
+
+    function runNextTask() {
+      const task = taskQueue.shift();
+      if (!task) return;
+      queuedKeys.delete(task.key);
+
+      const { appId, code } = task;
+      const runToken = queueRunToken;
+      ensureAppState(appId);
+      const rec = appStoreStates[appId][code];
+      const comp = competitors.find((c) => c.id === appId);
+      const store = STORE_MAP[code];
+
+      lastDispatchTs = Date.now();
+      activeCount++;
+      rec.prevStatus = (rec.status === 'checking' || rec.status === 'retrying') ? (rec.prevStatus || 'unchecked') : rec.status;
+      rec.status = 'checking';
+      rec.retryAttempt = 0;
+      rec.retryWaitSec = Math.round(INITIAL_TIMEOUT_MS / 1000);
+
+      const compLabel = comp ? comp.shortName : appId;
+      const storeLabel = store ? `${store.flag} ${store.name}` : code;
+      currentScanningLabel = `${compLabel} · ${storeLabel}`;
+      updateGlobalProgressUI();
+      renderCurrentView();
+
+      fetchItunesWithProgressiveRetry(appId, code, runToken, (attempt, waitSec) => {
+        if (runToken !== queueRunToken) return;
+        rec.retryAttempt = attempt;
+        rec.retryWaitSec = waitSec;
+        if (attempt > 0) {
+          rec.status = 'retrying';
+          currentScanningLabel = `${compLabel} · ${storeLabel}（超时重试 ${attempt}/${MAX_RETRIES}，等待 ${waitSec}s）`;
+        } else {
+          rec.status = 'checking';
+          currentScanningLabel = `${compLabel} · ${storeLabel}`;
+        }
+        updateGlobalProgressUI();
+        renderCurrentView();
+      }).then((res) => {
+        // 如果在执行期间用户点击了“停止检测”，直接退出
+        if (runToken !== queueRunToken || res.status === 'aborted') {
+          return;
+        }
+
+        const nowTs = Date.now();
+        rec.status = res.status;
+        rec.prevStatus = res.status;
+        rec.lastCheckedAt = nowTs;
+        rec.testCount = (rec.testCount || 0) + 1;
+        rec.retryAttempt = 0;
+        rec.lastRetriesUsed = res.attempt || 0;
+
+        let historyNote = '';
+        const secStr = ((res.elapsedMs || 0) / 1000).toFixed(1);
+
+        if (res.status === 'blocked') {
+          if (!rec.firstBlockedAt) rec.firstBlockedAt = nowTs;
+          rec.lastErrorReason = '';
+          historyNote = res.attempt > 0
+            ? `第 ${res.attempt} 次重试确认下架，耗时 ${secStr}s`
+            : `首次确认下架，耗时 ${secStr}s`;
+        } else if (res.status === 'available') {
+          rec.firstBlockedAt = null;
+          rec.lastErrorReason = '';
+          historyNote = res.attempt > 0
+            ? `第 ${res.attempt} 次重试成功，耗时 ${secStr}s`
+            : `首次成功，耗时 ${secStr}s`;
+
+          if (res.data && !appMetaCache[appId]) {
+            appMetaCache[appId] = {
+              name: res.data.trackName || (comp ? comp.name : `App ${appId}`),
+              icon: res.data.artworkUrl100 || res.data.artworkUrl60 || '',
+              version: res.data.version || '',
+              developer: res.data.sellerName || res.data.artistName || ''
+            };
+          }
+        } else {
+          rec.status = 'timeout';
+          rec.prevStatus = 'timeout';
+          rec.lastErrorReason = `已重试 ${MAX_RETRIES}/${MAX_RETRIES} 次，最长等待 ${res.maxWaitSec || 24}s`;
+          historyNote = `已重试 ${MAX_RETRIES}/${MAX_RETRIES} 次，最长等待 ${res.maxWaitSec || 24}s`;
+        }
+
+        rec.history.unshift({ ts: nowTs, status: rec.status, note: historyNote });
+        if (rec.history.length > 10) rec.history.length = 10;
+
+        activeCount = Math.max(0, activeCount - 1);
+        batchDone++;
+        savePersistedState();
+        updateGlobalProgressUI();
+        renderCurrentView();
+        scheduleDispatch();
+      });
+    }
+
+    function stopAllQueue() {
+      queueRunToken++;
+      taskQueue = [];
+      queuedKeys.clear();
+      if (dispatchTimer) {
+        clearTimeout(dispatchTimer);
+        dispatchTimer = null;
+      }
+      activeTimers.forEach((id) => clearTimeout(id));
+      activeTimers.clear();
+
+      competitors.forEach((comp) => {
+        const map = appStoreStates[comp.id] || {};
+        Object.values(map).forEach((r) => {
+          if (r.status === 'checking' || r.status === 'retrying') {
+            r.status = r.prevStatus || 'unchecked';
+            r.retryAttempt = 0;
+          }
+        });
+      });
+
+      activeCount = 0;
+      batchTotal = 0;
+      batchDone = 0;
+      currentScanningLabel = '';
+      updateGlobalProgressUI();
+      renderCurrentView();
+      showToast('已停止全部检测与重试任务');
+    }
+
+    function updateGlobalProgressUI() {
+      const wrap = document.getElementById('globalProgressWrap');
+      const text = document.getElementById('globalProgressText');
+      const pct = document.getElementById('globalProgressPercent');
+      const fill = document.getElementById('globalProgressFill');
+
+      const remaining = activeCount + taskQueue.length;
+      if (remaining > 0 && batchTotal > 0) {
+        wrap.classList.remove('hidden');
+        const percent = Math.min(100, Math.round((batchDone / batchTotal) * 100));
+        text.textContent = `正在检测：${currentScanningLabel || '准备中'}（已完成 ${batchDone} / ${batchTotal}，剩余 ${remaining}）`;
+        pct.textContent = `${percent}%`;
+        fill.style.width = `${percent}%`;
+      } else {
+        wrap.classList.add('hidden');
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 5. 统计（严格保证：已测 = 可下载 + 已下架 + 超时异常）与格式化工具
+     * ============================================================================
+     */
+    function getAppSummary(appId) {
+      ensureAppState(appId);
+      const map = appStoreStates[appId];
+      let available = 0;
+      let blocked = 0;
+      let timeout = 0;
+      let unchecked = 0;
+      let inFlight = 0;
+      let lastTs = 0;
+      const blockedCodes = [];
+      const timeoutCodes = [];
+
+      OVERSEAS_STORES.forEach((s) => {
+        const r = map[s.code];
+        if (r.status === 'available') available++;
+        else if (r.status === 'blocked') { blocked++; blockedCodes.push(s.code); }
+        else if (r.status === 'timeout') { timeout++; timeoutCodes.push(s.code); }
+        else if (r.status === 'checking' || r.status === 'retrying') inFlight++;
+        else unchecked++;
+
+        if (r.lastCheckedAt && r.lastCheckedAt > lastTs) lastTs = r.lastCheckedAt;
+      });
+
+      // 严格互斥求和：已测 = 可下载 + 已下架 + 超时异常
+      const checked = available + blocked + timeout;
+      return {
+        total: OVERSEAS_STORES.length,
+        checked,
+        available,
+        blocked,
+        timeout,
+        unchecked,
+        inFlight,
+        blockedCodes,
+        timeoutCodes,
+        lastTs
+      };
+    }
+
+    function formatChineseDate(ts) {
+      if (!ts) return '—';
+      const d = new Date(ts);
+      return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`;
+    }
+
+    function formatDateTime(ts) {
+      if (!ts) return '—';
+      const d = new Date(ts);
+      const p = (n) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+    }
+
+    function formatRelativeTime(ts) {
+      if (!ts) return '—';
+      const sec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+      if (sec < 3) return '刚刚';
+      if (sec < 60) return `${sec}秒钟前`;
+      const min = Math.floor(sec / 60);
+      if (min < 60) return `${min}分钟前`;
+      const hr = Math.floor(min / 60);
+      if (hr < 24) return `${hr}小时前`;
+      const day = Math.floor(hr / 24);
+      if (day < 30) return `${day}天前`;
+      return `${Math.floor(day / 30)}个月前`;
+    }
+
+    function getAppDisplayMeta(comp) {
+      const meta = appMetaCache[comp.id];
+      return {
+        name: (meta && meta.name) ? meta.name : comp.name,
+        shortName: comp.shortName || comp.name.split(/[-–—:|]/)[0].trim().slice(0, 14),
+        icon: (meta && meta.icon) ? meta.icon : `https://placehold.co/48x48/E5E7EB/6B7280?text=${encodeURIComponent((comp.shortName || 'APP').slice(0, 2))}`,
+        version: (meta && meta.version) ? meta.version : '',
+        developer: (meta && meta.developer) ? meta.developer : ''
+      };
+    }
+
+    function renderCountryBadgeList(codes, colorTheme) {
+      if (!codes || codes.length === 0) {
+        return '<span class="text-xs text-lark-muted">—</span>';
+      }
+      const maxShow = 6;
+      const cls = colorTheme === 'rose'
+        ? 'bg-rose-50 text-rose-700 border-rose-200/70'
+        : 'bg-amber-50 text-amber-700 border-amber-200/70';
+
+      const visible = codes.slice(0, maxShow).map((code) => {
+        const st = STORE_MAP[code];
+        return `<span title="${st ? st.name : code}" class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[11px] font-medium border ${cls}">${st ? st.flag : ''}${code}</span>`;
+      }).join('');
+
+      const more = codes.length > maxShow
+        ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-gray-100 text-lark-sub">+${codes.length - maxShow}</span>`
+        : '';
+
+      return `<div class="flex flex-wrap items-center gap-1">${visible}${more}</div>`;
+    }
+
+    /**
+     * ============================================================================
+     * 6. 渲染：视图 1（竞品总览对比）
+     * ============================================================================
+     */
+    function renderMatrixView() {
+      let blockedAppsCount = 0;
+      let totalBlockedStores = 0;
+      let totalTimeouts = 0;
+      let totalCheckedAll = 0;
+      const totalPossibleAll = competitors.length * OVERSEAS_STORES.length;
+
+      const rows = competitors.map((comp) => {
+        const sum = getAppSummary(comp.id);
+        const meta = getAppDisplayMeta(comp);
+
+        if (sum.blocked > 0) blockedAppsCount++;
+        totalBlockedStores += sum.blocked;
+        totalTimeouts += sum.timeout;
+        totalCheckedAll += sum.checked;
+
+        // 状态徽章（绝不隐藏超时异常）
+        let statusBadges = [];
+        if (sum.blocked > 0) {
+          statusBadges.push(`<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-rose-50 text-rose-600 border border-rose-200/80"><span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>在 ${sum.blocked} 国被屏蔽</span>`);
+        } else if (sum.checked > 0) {
+          statusBadges.push(`<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/80"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>未发现下架</span>`);
+        } else {
+          statusBadges.push(`<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-lark-sub border border-slate-200/80"><span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>待检测</span>`);
+        }
+
+        if (sum.timeout > 0) {
+          statusBadges.push(`<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200/80"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>${sum.timeout} 国超时</span>`);
+        }
+
+        const pct = Math.round((sum.checked / sum.total) * 100);
+        const barColor = sum.blocked > 0 ? 'bg-rose-500' : (sum.timeout > 0 ? 'bg-amber-500' : 'bg-lark-blue');
+
+        return `
+          <tr class="hover:bg-gray-50/80 transition-colors">
+            <!-- 竞品 App -->
+            <td class="py-3 pl-4 sm:pl-5 pr-3">
+              <div class="flex items-center gap-3 min-w-[180px]">
+                <img
+                  src="${meta.icon}"
+                  alt="${meta.shortName}"
+                  onerror="this.src='https://placehold.co/48x48/E5E7EB/6B7280?text=APP'"
+                  class="w-9 h-9 rounded-lg border border-black/10 shrink-0 object-cover bg-white"
+                />
+                <div class="min-w-0">
+                  <div class="font-medium text-lark-text text-sm truncate max-w-[200px]" title="${meta.name}">${meta.name}</div>
+                  <div class="text-[11px] font-mono text-lark-muted mt-0.5">ID: ${comp.id}</div>
+                </div>
+              </div>
+            </td>
+
+            <!-- 当前状态 -->
+            <td class="py-3 px-3 whitespace-nowrap">
+              <div class="flex flex-wrap items-center gap-1.5">${statusBadges.join('')}</div>
+            </td>
+
+            <!-- 检测进度 -->
+            <td class="py-3 px-3 whitespace-nowrap">
+              <div class="w-28 space-y-1">
+                <div class="flex items-center justify-between text-xs tabular-nums">
+                  <span class="text-lark-text font-medium">${sum.checked} / ${sum.total}</span>
+                  <span class="text-lark-muted">${pct}%</span>
+                </div>
+                <div class="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                  <div class="h-full ${barColor} rounded-full transition-all" style="width: ${pct}%"></div>
+                </div>
+              </div>
+            </td>
+
+            <!-- 可下载 -->
+            <td class="py-3 px-3 whitespace-nowrap text-center">
+              <span class="text-sm font-semibold text-emerald-700 tabular-nums">${sum.available}</span>
+            </td>
+
+            <!-- 被屏蔽 -->
+            <td class="py-3 px-3">
+              ${renderCountryBadgeList(sum.blockedCodes, 'rose')}
+            </td>
+
+            <!-- 超时 / 异常 -->
+            <td class="py-3 px-3">
+              ${renderCountryBadgeList(sum.timeoutCodes, 'amber')}
+            </td>
+
+            <!-- 操作 -->
+            <td class="py-3 pl-3 pr-4 sm:pr-5 whitespace-nowrap text-right">
+              <div class="inline-flex items-center justify-end gap-1.5">
+                ${
+                  sum.timeout > 0
+                    ? `<button
+                         type="button"
+                         onclick="retryCompetitorTimeouts('${comp.id}')"
+                         class="px-2 py-1 rounded-lg text-xs font-medium text-amber-700 bg-amber-50 border border-amber-200 hover:bg-amber-100 transition cursor-pointer"
+                       >
+                         重试超时(${sum.timeout})
+                       </button>`
+                    : ''
+                }
+                <button
+                  type="button"
+                  onclick="openAppDetail('${comp.id}')"
+                  class="px-2.5 py-1 rounded-lg text-xs font-medium text-lark-blue bg-blue-50/70 hover:bg-blue-100/70 transition cursor-pointer"
+                >
+                  详情
+                </button>
+                <button
+                  type="button"
+                  onclick="scanCompetitorCore('${comp.id}')"
+                  class="px-2 py-1 rounded-lg text-xs font-medium text-lark-text bg-white border border-lark-border hover:border-lark-blue hover:text-lark-blue transition cursor-pointer"
+                >
+                  核心12国
+                </button>
+                ${
+                  comp.isCustom
+                    ? `<button
+                         type="button"
+                         onclick="removeCustomCompetitor('${comp.id}')"
+                         title="移除该自定义竞品"
+                         class="p-1 rounded-lg text-lark-muted hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+                       >
+                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                         </svg>
+                       </button>`
+                    : ''
+                }
+              </div>
+            </td>
+          </tr>
+        `;
+      });
+
+      const coveragePct = totalPossibleAll > 0 ? Math.round((totalCheckedAll / totalPossibleAll) * 100) : 0;
+
+      document.getElementById('kpiTotalApps').textContent = competitors.length;
+      document.getElementById('kpiBlockedApps').textContent = blockedAppsCount;
+      document.getElementById('kpiBlockedStoresSub').textContent = `累计 ${totalBlockedStores} 国次下架`;
+      document.getElementById('kpiTotalTimeouts').textContent = totalTimeouts;
+      document.getElementById('kpiCoverage').textContent = `${coveragePct}%`;
+      document.getElementById('kpiCoverageSub').textContent = `${totalCheckedAll} / ${totalPossibleAll}`;
+
+      // 更新全局“重试全部超时项”按钮状态
+      const retryAllBtn = document.getElementById('retryAllTimeoutsBtn');
+      const retryAllBadge = document.getElementById('retryAllTimeoutsBadge');
+      retryAllBtn.disabled = totalTimeouts === 0;
+      retryAllBadge.textContent = totalTimeouts;
+
+      document.getElementById('matrixTableBody').innerHTML = rows.join('');
+    }
+
+    /**
+     * ============================================================================
+     * 7. 渲染：视图 2（单品 174 商店详情）
+     * ============================================================================
+     */
+    function getDetailStatusBadgeHtml(rec) {
+      switch (rec.status) {
+        case 'blocked':
+          return `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-rose-50 text-rose-600 border border-rose-200/80"><span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>已下架</span>`;
+        case 'available':
+          return `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/80"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>可下载</span>`;
+        case 'retrying':
+          return `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200/80"><svg class="w-3 h-3 animate-spin-fast" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg>超时重试 ${rec.retryAttempt}/${MAX_RETRIES} (等待${rec.retryWaitSec}s)...</span>`;
+        case 'checking':
+          return `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-lark-blue border border-blue-200/80"><svg class="w-3 h-3 animate-spin-fast" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg>检测中 (6s)...</span>`;
+        case 'timeout':
+          return `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200/80"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>请求超时 (已重试${rec.lastRetriesUsed || MAX_RETRIES}次)</span>`;
+        default:
+          return `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-lark-sub border border-slate-200/80"><span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>未检测</span>`;
+      }
+    }
+
+    function renderDetailView() {
+      const comp = competitors.find((c) => c.id === selectedAppId) || competitors[0];
+      if (!comp) return;
+      selectedAppId = comp.id;
+      ensureAppState(selectedAppId);
+
+      // 1. 顶部横向竞品切换条
+      const switcherHtml = competitors.map((c) => {
+        const sum = getAppSummary(c.id);
+        const m = getAppDisplayMeta(c);
+        const isActive = c.id === selectedAppId;
+        return `
+          <button
+            type="button"
+            onclick="selectDetailApp('${c.id}')"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition shrink-0 cursor-pointer ${
+              isActive
+                ? 'bg-blue-50/80 border-lark-blue text-lark-blue ring-1 ring-lark-blue/20'
+                : 'bg-white border-lark-border text-lark-text hover:bg-gray-50'
+            }"
+          >
+            <img src="${m.icon}" onerror="this.src='https://placehold.co/32x32/E5E7EB/6B7280?text=A'" class="w-5 h-5 rounded-md object-cover border border-black/10" />
+            <span>${m.shortName}</span>
+            ${sum.blocked > 0 ? `<span class="px-1.5 py-0.2 rounded-full text-[10px] font-semibold bg-rose-500 text-white tabular-nums">${sum.blocked}</span>` : ''}
+            ${sum.timeout > 0 ? `<span class="px-1.5 py-0.2 rounded-full text-[10px] font-semibold bg-amber-500 text-white tabular-nums">${sum.timeout}</span>` : ''}
+          </button>
+        `;
+      }).join('');
+      document.getElementById('detailAppSwitcher').innerHTML = switcherHtml;
+
+      // 2. 当前 App 元数据
+      const meta = getAppDisplayMeta(comp);
+      document.getElementById('detailAppIcon').src = meta.icon;
+      document.getElementById('detailAppName').textContent = meta.name;
+      document.getElementById('detailAppIdBadge').textContent = `ID: ${comp.id}`;
+      const verEl = document.getElementById('detailAppVersion');
+      if (meta.version) {
+        verEl.textContent = `v${meta.version}`;
+        verEl.classList.remove('hidden');
+      } else {
+        verEl.classList.add('hidden');
+      }
+      document.getElementById('detailAppSeller').textContent = meta.developer
+        ? `${meta.developer} · 海外 174 商店（已排除 CN）`
+        : '海外 174 商店（已排除 CN）';
+
+      // 3. 统计数字（4 互斥态 + 全部）
+      const sum = getAppSummary(selectedAppId);
+      document.getElementById('detailCountAll').textContent = sum.total;
+      document.getElementById('detailCountBlocked').textContent = sum.blocked;
+      document.getElementById('detailCountTimeout').textContent = sum.timeout;
+      document.getElementById('detailCountAvailable').textContent = sum.available;
+      document.getElementById('detailCountUnchecked').textContent = sum.unchecked;
+
+      const retryDetailBtn = document.getElementById('detailRetryTimeoutBtn');
+      const retryDetailBadge = document.getElementById('detailRetryTimeoutBadge');
+      retryDetailBtn.disabled = sum.timeout === 0;
+      retryDetailBadge.textContent = sum.timeout;
+
+      // 4. 过滤与排序
+      const stateMap = appStoreStates[selectedAppId];
+      const q = detailSearch.trim().toLowerCase();
+      const list = OVERSEAS_STORES.filter((s) => {
+        const r = stateMap[s.code];
+        if (detailFilter !== 'all') {
+          if (detailFilter === 'timeout') {
+            if (r.status !== 'timeout' && r.status !== 'retrying') return false;
+          } else if (r.status !== detailFilter) {
+            return false;
+          }
+        }
+        if (q) return s.name.toLowerCase().includes(q) || s.code.toLowerCase().includes(q);
+        return true;
+      });
+
+      list.sort((a, b) => {
+        const ra = stateMap[a.code];
+        const rb = stateMap[b.code];
+        const diff = (STATUS_WEIGHT[ra.status] || 9) - (STATUS_WEIGHT[rb.status] || 9);
+        if (diff !== 0) return detailSortAsc ? diff : -diff;
+        return a.index - b.index;
+      });
+
+      const tbody = document.getElementById('detailTableBody');
+      const emptyEl = document.getElementById('detailEmptyState');
+
+      if (list.length === 0) {
+        tbody.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+        return;
+      }
+      emptyEl.classList.add('hidden');
+
+      const rowsHtml = [];
+      list.forEach((store) => {
+        const rec = stateMap[store.code];
+        const isBusy = rec.status === 'checking' || rec.status === 'retrying';
+        const isExpanded = expandedCodes.has(store.code);
+        const btnLabel = rec.testCount > 0 ? '重新检测' : '检测';
+
+        let subLabel = '';
+        if (rec.status === 'available') subLabel = '<span class="text-xs font-medium text-emerald-600">可获取</span>';
+        else if (rec.status === 'blocked') subLabel = '<span class="text-xs font-medium text-rose-600">无法获取</span>';
+        else if (rec.status === 'timeout') subLabel = '<span class="text-xs font-medium text-amber-600">超时</span>';
+
+        rowsHtml.push(`
+          <tr class="hover:bg-gray-50/80 transition-colors">
+            <td class="py-3 pl-4 sm:pl-5 pr-3 whitespace-nowrap">
+              <div class="flex items-center gap-2">
+                <span class="text-base leading-none select-none">${store.flag}</span>
+                <span class="font-medium text-lark-text">${store.name}</span>
+                <span class="text-xs font-mono text-lark-muted">${store.code}</span>
+              </div>
+            </td>
+
+            <td class="py-3 px-3 whitespace-nowrap">${getDetailStatusBadgeHtml(rec)}</td>
+
+            <td class="py-3 px-3 whitespace-nowrap text-xs text-lark-sub hidden md:table-cell tabular-nums">
+              ${rec.status === 'blocked' ? formatChineseDate(rec.firstBlockedAt) : '—'}
+            </td>
+
+            <td class="py-3 px-3 whitespace-nowrap text-xs text-lark-sub hidden sm:table-cell tabular-nums" data-detail-time="${store.code}">
+              ${formatRelativeTime(rec.lastCheckedAt)}
+            </td>
+
+            <td class="py-3 px-3 whitespace-nowrap text-center">
+              ${
+                rec.testCount > 0
+                  ? `<button
+                       type="button"
+                       onclick="toggleDetailHistory('${store.code}')"
+                       class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium text-lark-sub hover:text-lark-text hover:bg-gray-100 transition cursor-pointer tabular-nums"
+                     >
+                       <span>${rec.testCount}</span>
+                       <span class="inline-block transition-transform duration-150 ${isExpanded ? 'rotate-180' : ''}">⌄</span>
+                     </button>`
+                  : `<span class="text-xs text-lark-muted tabular-nums">0</span>`
+              }
+            </td>
+
+            <td class="py-3 pl-3 pr-4 sm:pr-5 whitespace-nowrap text-right">
+              <div class="inline-flex items-center justify-end gap-2.5">
+                ${subLabel}
+                <button
+                  type="button"
+                  onclick="checkSingleDetailStore('${store.code}')"
+                  ${isBusy ? 'disabled' : ''}
+                  class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium border transition ${
+                    isBusy
+                      ? 'bg-gray-50 text-gray-400 border-gray-200 cursor-not-allowed'
+                      : 'bg-white text-lark-text border-lark-border hover:border-lark-blue hover:text-lark-blue hover:bg-blue-50/40 cursor-pointer'
+                  }"
+                >
+                  ${isBusy ? '检测中' : btnLabel}
+                </button>
+              </div>
+            </td>
+          </tr>
+        `);
+
+        if (isExpanded && rec.history.length > 0) {
+          const histHtml = rec.history.map((h) => {
+            let label = '';
+            if (h.status === 'available') {
+              label = `<span class="text-emerald-600 font-medium">可下载（${h.note || '成功'}）</span>`;
+            } else if (h.status === 'blocked') {
+              label = `<span class="text-rose-600 font-medium">已下架（${h.note || '无法获取'}）</span>`;
+            } else {
+              label = `<span class="text-amber-600 font-medium">请求超时（${h.note || '已重试 6/6 次'}）</span>`;
+            }
+            return `
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs py-1.5">
+                <span class="font-mono text-lark-sub">${formatDateTime(h.ts)}</span>
+                <span>${label}</span>
+              </div>
+            `;
+          }).join('');
+
+          rowsHtml.push(`
+            <tr class="bg-gray-50/70">
+              <td colspan="6" class="px-4 sm:px-8 py-2.5">
+                <div class="max-w-xl bg-white rounded-lg border border-lark-border/80 p-3">
+                  <div class="text-xs font-semibold text-lark-text mb-1.5 flex items-center justify-between">
+                    <span>${store.flag} ${store.name} (${store.code}) 检测历史</span>
+                    <span class="text-[11px] font-normal text-lark-muted">最近 10 条</span>
+                  </div>
+                  <div class="divide-y divide-gray-100">${histHtml}</div>
+                </div>
+              </td>
+            </tr>
+          `);
+        }
+      });
+
+      tbody.innerHTML = rowsHtml.join('');
+    }
+
+    function renderCurrentView() {
+      if (activeTab === 'matrix') {
+        renderMatrixView();
+      } else {
+        renderDetailView();
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 8. 交互事件、重试操作与 URL 参数同步
+     * ============================================================================
+     */
+    function switchTab(tab) {
+      activeTab = tab;
+      const isMatrix = tab === 'matrix';
+
+      document.getElementById('viewMatrix').classList.toggle('hidden', !isMatrix);
+      document.getElementById('viewDetail').classList.toggle('hidden', isMatrix);
+
+      const btnM = document.getElementById('tabBtnMatrix');
+      const btnD = document.getElementById('tabBtnDetail');
+      btnM.className = `px-3.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition cursor-pointer ${isMatrix ? 'bg-white text-lark-blue shadow-2xs' : 'text-lark-sub hover:text-lark-text'}`;
+      btnD.className = `px-3.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition cursor-pointer ${!isMatrix ? 'bg-white text-lark-blue shadow-2xs' : 'text-lark-sub hover:text-lark-text'}`;
+
+      syncUrlParams();
+      renderCurrentView();
+    }
+
+    function syncUrlParams() {
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.set('tab', activeTab);
+        url.searchParams.set('app', selectedAppId);
+        window.history.replaceState({}, '', url.toString());
+      } catch (e) {}
+    }
+
+    window.openAppDetail = function (appId) {
+      selectedAppId = appId;
+      expandedCodes.clear();
+      switchTab('detail');
+    };
+
+    window.selectDetailApp = function (appId) {
+      selectedAppId = appId;
+      expandedCodes.clear();
+      syncUrlParams();
+      renderDetailView();
+    };
+
+    window.scanCompetitorCore = function (appId) {
+      const tasks = CORE_OVERSEAS_CODES.map((code) => ({ appId, code }));
+      enqueueTasks(tasks);
+      const comp = competitors.find((c) => c.id === appId);
+      showToast(`已加入队列：${comp ? comp.shortName : appId}（核心 12 国）`);
+    };
+
+    window.scanCompetitorFull = function (appId) {
+      const tasks = OVERSEAS_STORES.map((s) => ({ appId, code: s.code }));
+      enqueueTasks(tasks);
+      const comp = competitors.find((c) => c.id === appId);
+      showToast(`已加入队列：${comp ? comp.shortName : appId}（全部 174 国）`);
+    };
+
+    window.retryCompetitorTimeouts = function (appId) {
+      const sum = getAppSummary(appId);
+      if (sum.timeoutCodes.length === 0) {
+        showToast('该竞品当前没有超时商店');
+        return;
+      }
+      const tasks = sum.timeoutCodes.map((code) => ({ appId, code }));
+      enqueueTasks(tasks, true);
+      const comp = competitors.find((c) => c.id === appId);
+      showToast(`正在重试 ${comp ? comp.shortName : appId} 的 ${tasks.length} 个超时商店`);
+    };
+
+    window.removeCustomCompetitor = function (appId) {
+      competitors = competitors.filter((c) => c.id !== appId);
+      delete appStoreStates[appId];
+      if (selectedAppId === appId && competitors.length > 0) {
+        selectedAppId = competitors[0].id;
+      }
+      savePersistedState();
+      renderCurrentView();
+      showToast('已移除该自定义竞品');
+    };
+
+    window.checkSingleDetailStore = function (code) {
+      enqueueTasks([{ appId: selectedAppId, code }], true);
+    };
+
+    window.toggleDetailHistory = function (code) {
+      if (expandedCodes.has(code)) expandedCodes.delete(code);
+      else expandedCodes.add(code);
+      renderDetailView();
+    };
+
+    function exportComparisonCsv() {
+      const headers = ['App名称', 'App ID', '当前状态', '已检测', '海外总商店', '可下载', '被屏蔽数', '被屏蔽国家', '超时异常数', '超时国家'];
+      const lines = [headers.join(',')];
+
+      competitors.forEach((comp) => {
+        const sum = getAppSummary(comp.id);
+        const meta = getAppDisplayMeta(comp);
+        let statusText = sum.blocked > 0 ? `在 ${sum.blocked} 国被屏蔽` : (sum.checked > 0 ? '未发现下架' : '待检测');
+        if (sum.timeout > 0) statusText += ` (${sum.timeout} 国超时)`;
+
+        lines.push([
+          `"${meta.name.replace(/"/g, '""')}"`,
+          comp.id,
+          `"${statusText}"`,
+          sum.checked,
+          sum.total,
+          sum.available,
+          sum.blocked,
+          `"${sum.blockedCodes.join(' ')}"`,
+          sum.timeout,
+          `"${sum.timeoutCodes.join(' ')}"`
+        ].join(','));
+      });
+
+      const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `短剧竞品_AppStore海外174国监控_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('已导出竞品对比 CSV 文件');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('opacity-0'), 2400);
+    }
+
+    // 绑定静态按钮事件
+    document.getElementById('tabBtnMatrix').addEventListener('click', () => switchTab('matrix'));
+    document.getElementById('tabBtnDetail').addEventListener('click', () => switchTab('detail'));
+    document.getElementById('stopQueueBtn').addEventListener('click', stopAllQueue);
+    document.getElementById('exportCsvBtn').addEventListener('click', exportComparisonCsv);
+
+    document.getElementById('scanAllCoreBtn').addEventListener('click', () => {
+      const tasks = [];
+      competitors.forEach((c) => CORE_OVERSEAS_CODES.forEach((code) => tasks.push({ appId: c.id, code })));
+      enqueueTasks(tasks);
+      showToast(`已将 ${competitors.length} 款竞品的核心 12 国加入队列`);
+    });
+
+    document.getElementById('scanAllFullBtn').addEventListener('click', () => {
+      const tasks = [];
+      competitors.forEach((c) => OVERSEAS_STORES.forEach((s) => tasks.push({ appId: c.id, code: s.code })));
+      enqueueTasks(tasks);
+      showToast(`已将 ${competitors.length} 款竞品的 174 国全量任务加入队列`);
+    });
+
+    document.getElementById('retryAllTimeoutsBtn').addEventListener('click', () => {
+      const tasks = [];
+      competitors.forEach((c) => {
+        const sum = getAppSummary(c.id);
+        sum.timeoutCodes.forEach((code) => tasks.push({ appId: c.id, code }));
+      });
+      if (tasks.length === 0) {
+        showToast('当前没有需要重试的超时项');
+        return;
+      }
+      enqueueTasks(tasks, true);
+      showToast(`已将全部 ${tasks.length} 个超时项加入优先重试队列`);
+    });
+
+    document.getElementById('clearAllCacheBtn').addEventListener('click', () => {
+      stopAllQueue();
+      competitors.forEach((c) => {
+        appStoreStates[c.id] = {};
+        ensureAppState(c.id);
+      });
+      expandedCodes.clear();
+      savePersistedState();
+      renderCurrentView();
+      showToast('已清除全部本地检测缓存');
+    });
+
+    // 自定义竞品添加面板
+    const addPanel = document.getElementById('addAppPanel');
+    document.getElementById('toggleAddAppBtn').addEventListener('click', () => {
+      addPanel.classList.toggle('hidden');
+      if (!addPanel.classList.contains('hidden')) document.getElementById('newAppIdInput').focus();
+    });
+    document.getElementById('cancelAddAppBtn').addEventListener('click', () => addPanel.classList.add('hidden'));
+    document.getElementById('confirmAddAppBtn').addEventListener('click', () => {
+      const idVal = document.getElementById('newAppIdInput').value.trim();
+      const aliasVal = document.getElementById('newAppAliasInput').value.trim();
+      if (!/^\d+$/.test(idVal)) {
+        showToast('请输入有效的纯数字 Apple App ID');
+        return;
+      }
+      if (competitors.some((c) => c.id === idVal)) {
+        showToast('该 App ID 已在监控列表中');
+        return;
+      }
+      const newComp = {
+        id: idVal,
+        name: aliasVal || `App ${idVal}`,
+        shortName: aliasVal ? aliasVal.slice(0, 14) : `App ${idVal.slice(-4)}`,
+        isCustom: true
+      };
+      competitors.push(newComp);
+      ensureAppState(idVal);
+      savePersistedState();
+      fetchCompetitorMetadata(newComp);
+
+      document.getElementById('newAppIdInput').value = '';
+      document.getElementById('newAppAliasInput').value = '';
+      addPanel.classList.add('hidden');
+      renderCurrentView();
+      showToast(`已添加竞品 ${newComp.name}`);
+    });
+
+    // 单品详情操作按钮
+    document.getElementById('detailCheckCoreBtn').addEventListener('click', () => scanCompetitorCore(selectedAppId));
+    document.getElementById('detailCheckAllBtn').addEventListener('click', () => scanCompetitorFull(selectedAppId));
+    document.getElementById('detailRetryTimeoutBtn').addEventListener('click', () => retryCompetitorTimeouts(selectedAppId));
+
+    document.getElementById('detailCheckUncheckedBtn').addEventListener('click', () => {
+      ensureAppState(selectedAppId);
+      const map = appStoreStates[selectedAppId];
+      const tasks = OVERSEAS_STORES
+        .filter((s) => map[s.code].status === 'unchecked')
+        .map((s) => ({ appId: selectedAppId, code: s.code }));
+      if (tasks.length === 0) {
+        showToast('当前 App 没有未检测的海外商店');
+        return;
+      }
+      enqueueTasks(tasks);
+      showToast(`已将 ${tasks.length} 个未检测商店加入队列`);
+    });
+
+    document.getElementById('detailClearCacheBtn').addEventListener('click', () => {
+      appStoreStates[selectedAppId] = {};
+      ensureAppState(selectedAppId);
+      expandedCodes.clear();
+      savePersistedState();
+      renderDetailView();
+      showToast('已清空当前竞品的本地缓存');
+    });
+
+    // 单品详情 5 态筛选与排序
+    document.querySelectorAll('.detail-filter-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        detailFilter = btn.dataset.filter;
+        document.querySelectorAll('.detail-filter-tab').forEach((tab) => {
+          const active = tab.dataset.filter === detailFilter;
+          tab.classList.toggle('border-lark-blue', active);
+          tab.classList.toggle('ring-2', active);
+          tab.classList.toggle('ring-lark-blue/20', active);
+          tab.classList.toggle('border-lark-border', !active);
+        });
+        renderDetailView();
+      });
+    });
+
+    document.getElementById('detailSearchInput').addEventListener('input', (e) => {
+      detailSearch = e.target.value;
+      renderDetailView();
+    });
+
+    document.getElementById('detailSortStatusBtn').addEventListener('click', () => {
+      detailSortAsc = !detailSortAsc;
+      document.getElementById('detailSortArrow').textContent = detailSortAsc ? '↑' : '↓';
+      renderDetailView();
+    });
+
+    // 每 10 秒刷新“最近检测”相对时间
+    setInterval(() => {
+      if (activeTab === 'detail') {
+        const map = appStoreStates[selectedAppId] || {};
+        OVERSEAS_STORES.forEach((s) => {
+          const r = map[s.code];
+          if (!r || !r.lastCheckedAt) return;
+          const cell = document.querySelector(`[data-detail-time="${s.code}"]`);
+          if (cell) cell.textContent = formatRelativeTime(r.lastCheckedAt);
+        });
+      }
+    }, 10000);
+
+    /**
+     * ============================================================================
+     * 9. 启动初始化
+     * ============================================================================
+     */
+    window.addEventListener('DOMContentLoaded', () => {
+      loadPersistedState();
+
+      const params = new URLSearchParams(window.location.search);
+      const urlId = params.get('id') || params.get('app');
+      const urlTab = params.get('tab');
+
+      if (urlId && competitors.some((c) => c.id === urlId.trim())) {
+        selectedAppId = urlId.trim();
+        switchTab(urlTab === 'matrix' ? 'matrix' : 'detail');
+      } else {
+        selectedAppId = competitors[0].id;
+        switchTab(urlTab === 'detail' ? 'detail' : 'matrix');
+      }
+
+      // 1. 拉取全部竞品图标与真实名称
+      competitors.forEach((comp) => fetchCompetitorMetadata(comp));
+
+      // 2. 若当前选中竞品核心 12 国存在未检测项，自动发起检测
+      const map = appStoreStates[selectedAppId] || {};
+      const uncachedCore = CORE_OVERSEAS_CODES
+        .filter((code) => !map[code] || map[code].status === 'unchecked')
+        .map((code) => ({ appId: selectedAppId, code }));
+
+      if (uncachedCore.length > 0) {
+        enqueueTasks(uncachedCore);
+      }
+    });
+  </script>
+</body>
+</html>
