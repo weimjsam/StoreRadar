@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>短剧竞品全维口碑与榜单雷达（评分 🌟 · 评论 💬 · 排名 🏆）</title>
+  <!-- 引入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 引入 Inter 字体 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', '"PingFang SC"', '"Microsoft YaHei"', 'sans-serif'],
+          },
+          colors: {
+            lark: {
+              bg: '#f7f8fa',
+              border: '#e5e7eb',
+              text: '#1f2329',
+              sub: '#646a73',
+              muted: '#8f959e',
+              blue: '#3370ff',
+              blueHover: '#245bdb',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #d0d3d6; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #8f959e; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .animate-spin-fast { animation: spin 0.75s linear infinite; }
+    @keyframes pulse-soft { 0%, 100% { opacity: 1; } 50% { opacity: 0.65; } }
+    .animate-pulse-soft { animation: pulse-soft 1.4s ease-in-out infinite; }
+    /* 金色渐进填充星星容器 */
+    .star-bar-bg { color: #e5e7eb; position: relative; display: inline-block; line-height: 1; }
+    .star-bar-fill { color: #f59e0b; position: absolute; top: 0; left: 0; overflow: hidden; white-space: nowrap; }
+  </style>
+</head>
+<body class="bg-lark-bg text-lark-text font-sans antialiased min-h-screen p-2.5 sm:p-4 lg:p-5">
+
+  <!-- 主容器：适配 Lark 在线文档内嵌宽度 -->
+  <div class="max-w-6xl mx-auto space-y-3.5">
+
+    <!-- ====================================================================== -->
+    <!-- 顶部主导航卡片：标题 + 四大核心联动视图 Tab + 全局分类切换 + 统一进度条 -->
+    <!-- ====================================================================== -->
+    <div class="bg-white rounded-xl border border-lark-border shadow-2xs overflow-hidden">
+      <div class="p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="space-y-1 min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-lg font-semibold tracking-tight text-lark-text">
+              短剧竞品全维口碑与榜单雷达
+            </h1>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200/80">
+              评分 🌟 · 评论 💬 · 排名 🏆
+            </span>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-blue-50 text-lark-blue border border-blue-200/70">
+              海外 174 商店（已排除 CN）
+            </span>
+          </div>
+          <p class="text-xs text-lark-sub">
+            免代理多节点智能择优直连 Apple 官方三大接口（Lookup 评分 · RSS 实时评论 · Top 100 榜单），全链路可视化进度 + 重试倒计时。
+          </p>
+        </div>
+
+        <!-- 四大核心视图切换器 -->
+        <div class="inline-flex flex-wrap items-center p-1 bg-lark-bg border border-lark-border rounded-xl gap-0.5 shrink-0 self-start lg:self-auto">
+          <button
+            id="mainTabOverview"
+            type="button"
+            onclick="switchMainView('overview')"
+            class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer bg-white text-lark-blue shadow-2xs"
+          >
+            🌟 口碑×排名总榜
+          </button>
+          <button
+            id="mainTabReviews"
+            type="button"
+            onclick="switchMainView('reviews')"
+            class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition cursor-pointer text-lark-sub hover:text-lark-text"
+          >
+            💬 实时评论舆情流
+          </button>
+          <button
+            id="mainTabMatrix"
+            type="button"
+            onclick="switchMainView('matrix')"
+            class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition cursor-pointer text-lark-sub hover:text-lark-text"
+          >
+            🏆 排名×评分矩阵
+          </button>
+          <button
+            id="mainTabStores"
+            type="button"
+            onclick="switchMainView('stores')"
+            class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition cursor-pointer text-lark-sub hover:text-lark-text"
+          >
+            🌍 174国星级明细
+          </button>
+        </div>
+      </div>
+
+      <!-- 次级全局配置条：榜单分类切换 + 路由健康状态 + 自定义竞品添加入口 -->
+      <div class="px-4 sm:px-5 py-2.5 bg-gray-50/70 border-t border-lark-border flex flex-wrap items-center justify-between gap-2.5 text-xs">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="text-lark-sub font-medium">排行榜分类基准:</span>
+          <div class="inline-flex items-center p-0.5 bg-white border border-lark-border rounded-lg">
+            <button
+              id="genreBtn6016"
+              type="button"
+              onclick="switchGlobalGenre('6016')"
+              class="px-2.5 py-1 rounded-md font-medium transition cursor-pointer bg-blue-50 text-lark-blue"
+            >
+              娱乐榜 (6016 · 短剧主榜)
+            </button>
+            <button
+              id="genreBtnAll"
+              type="button"
+              onclick="switchGlobalGenre('all')"
+              class="px-2.5 py-1 rounded-md font-medium transition cursor-pointer text-lark-sub hover:text-lark-text"
+            >
+              应用总榜 (All Apps)
+            </button>
+          </div>
+          <span class="hidden sm:inline text-lark-muted">|</span>
+          <span id="activeRouteBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-lark-border text-lark-sub">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+            RSS 节点：自动择优
+          </span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button
+            id="clearCacheGlobalBtn"
+            type="button"
+            class="px-2.5 py-1 rounded-lg bg-white border border-lark-border text-lark-sub hover:text-rose-600 hover:border-rose-200 transition cursor-pointer"
+          >
+            清空缓存
+          </button>
+          <button
+            id="toggleAddCompBtn"
+            type="button"
+            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50/80 border border-blue-200/80 text-lark-blue font-medium hover:bg-blue-100/70 transition cursor-pointer"
+          >
+            <span>+ 添加自定义竞品</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 添加自定义竞品折叠面板 -->
+      <div id="addCompPanel" class="hidden px-4 sm:px-5 py-3 bg-slate-50 border-t border-lark-border">
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+          <input
+            id="newCompIdInput"
+            type="text"
+            placeholder="输入 Apple App ID（纯数字，如 6445905219）"
+            class="flex-1 px-3 py-1.5 text-sm bg-white border border-lark-border rounded-lg focus:outline-none focus:border-lark-blue focus:ring-2 focus:ring-blue-100"
+          />
+          <input
+            id="newCompAliasInput"
+            type="text"
+            placeholder="可选简称（留空则自动通过 iTunes API 拉取名称与图标）"
+            class="flex-1 px-3 py-1.5 text-sm bg-white border border-lark-border rounded-lg focus:outline-none focus:border-lark-blue focus:ring-2 focus:ring-blue-100"
+          />
+          <div class="flex items-center gap-2 shrink-0">
+            <button
+              id="confirmAddCompBtn"
+              type="button"
+              class="px-3.5 py-1.5 text-xs sm:text-sm font-medium text-white bg-lark-blue rounded-lg hover:bg-lark-blueHover transition cursor-pointer"
+            >
+              确认添加
+            </button>
+            <button
+              id="cancelAddCompBtn"
+              type="button"
+              class="px-3 py-1.5 text-xs sm:text-sm font-medium text-lark-sub bg-white border border-lark-border rounded-lg hover:bg-gray-50 transition cursor-pointer"
+            >
+              取消
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================================================================== -->
+      <!-- 全局统一实时进度 HUD（汇总评分/榜单队列 + 实时评论拉取 + 重试倒计时） -->
+      <!-- ==================================================================== -->
+      <div id="globalProgressWrap" class="hidden px-4 sm:px-5 py-3 bg-blue-50/80 border-t border-blue-100 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2 text-lark-blue font-medium min-w-0">
+            <svg class="w-3.5 h-3.5 animate-spin-fast shrink-0" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+            </svg>
+            <span id="globalProgressText" class="truncate">正在初始化更新队列...</span>
+          </div>
+
+          <div class="flex items-center gap-2.5 shrink-0">
+            <span id="globalProgressBreakdown" class="hidden sm:inline text-[11px] text-lark-sub tabular-nums"></span>
+            <span id="globalProgressCount" class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-white/90 text-lark-blue border border-blue-200/80 tabular-nums">0 / 0</span>
+            <span id="globalProgressPercent" class="font-mono font-semibold text-lark-blue tabular-nums w-9 text-right">0%</span>
+            <button
+              id="stopQueueBtn"
+              type="button"
+              class="px-2.5 py-1 rounded-md bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-medium transition cursor-pointer"
+            >
+              停止全部
+            </button>
+          </div>
+        </div>
+
+        <!-- 主进度条 -->
+        <div class="w-full h-2 bg-blue-100 rounded-full overflow-hidden">
+          <div id="globalProgressFill" class="h-full bg-lark-blue rounded-full transition-all duration-200" style="width: 0%"></div>
+        </div>
+
+        <!-- 实时重试 / 超时倒计时胶囊条 -->
+        <div id="globalRetryBar" class="hidden flex flex-wrap items-center gap-1.5 pt-0.5 text-[11px] tabular-nums">
+          <!-- 动态渲染正在倒计时重试或超时等待中的任务胶囊 -->
+        </div>
+      </div>
+    </div>
+
+    <!-- ====================================================================== -->
+    <!-- 视图 1：🌟 口碑×排名总榜 (Overview Leaderboard)                         -->
+    <!-- ====================================================================== -->
+    <div id="viewOverview" class="space-y-3.5">
+
+      <!-- 4 张全局 KPI 卡片 -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-white rounded-xl border border-lark-border p-3.5 sm:p-4">
+          <div class="text-xs text-lark-sub">监控短剧竞品数</div>
+          <div class="mt-1.5 flex items-baseline gap-1.5">
+            <span id="kpiCompCount" class="text-xl sm:text-2xl font-semibold text-lark-text tabular-nums">7</span>
+            <span id="kpiStoreScannedSub" class="text-xs text-lark-muted tabular-nums">已测 0 国次</span>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-lark-border p-3.5 sm:p-4">
+          <div class="text-xs text-lark-sub">海外加权平均星级</div>
+          <div class="mt-1.5 flex items-baseline gap-2">
+            <span id="kpiGlobalWeightedStar" class="text-xl sm:text-2xl font-semibold text-amber-600 tabular-nums">—</span>
+            <span id="kpiGlobalStarVisual" class="text-sm text-amber-500">★★★★★</span>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-lark-border p-3.5 sm:p-4">
+          <div class="text-xs text-lark-sub">海外累计总评分数</div>
+          <div class="mt-1.5 flex items-baseline gap-1.5">
+            <span id="kpiGlobalRatingTotal" class="text-xl sm:text-2xl font-semibold text-lark-blue tabular-nums">0</span>
+            <span class="text-xs text-lark-muted">条真实打分</span>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-lark-border p-3.5 sm:p-4">
+          <div class="text-xs text-lark-sub">低分/口碑下滑预警</div>
+          <div class="mt-1.5 flex items-baseline gap-1.5">
+            <span id="kpiLowStarAlerts" class="text-xl sm:text-2xl font-semibold text-rose-600 tabular-nums">0</span>
+            <span id="kpiLowStarSub" class="text-xs text-lark-muted">单国 &lt;4.0★ 或新版本下滑</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 口碑×排名总榜主卡片 -->
+      <div class="bg-white rounded-xl border border-lark-border shadow-2xs overflow-hidden">
+        <!-- 工具栏：一键巡检 + 排序维度快速切换 + 导出 CSV -->
+        <div class="p-3.5 sm:p-4 border-b border-lark-border flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              id="scanCore12AllBtn"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium text-white bg-lark-blue rounded-lg hover:bg-lark-blueHover transition cursor-pointer"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+              </svg>
+              <span>巡检核心 12 国（评分+双榜）</span>
+            </button>
+
+            <button
+              id="exportOverviewCsvBtn"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium text-lark-text bg-white border border-lark-border rounded-lg hover:bg-gray-50 transition cursor-pointer"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              <span>导出口碑排名 CSV</span>
+            </button>
+          </div>
+
+          <!-- 4 种排序维度胶囊 -->
+          <div class="flex flex-wrap items-center gap-1.5 text-xs">
+            <span class="text-lark-sub mr-0.5">排序维度:</span>
+            <button type="button" onclick="setOverviewSort('rating')" id="sortPill_rating" class="px-2.5 py-1 rounded-lg border font-medium transition cursor-pointer bg-blue-50 border-lark-blue text-lark-blue">
+              🌟 加权星级
+            </button>
+            <button type="button" onclick="setOverviewSort('count')" id="sortPill_count" class="px-2.5 py-1 rounded-lg border font-medium transition cursor-pointer bg-white border-lark-border text-lark-sub hover:text-lark-text">
+              🔥 累计评分数
+            </button>
+            <button type="button" onclick="setOverviewSort('freeRank')" id="sortPill_freeRank" class="px-2.5 py-1 rounded-lg border font-medium transition cursor-pointer bg-white border-lark-border text-lark-sub hover:text-lark-text">
+              📥 下载榜最佳
+            </button>
+            <button type="button" onclick="setOverviewSort('grossingRank')" id="sortPill_grossingRank" class="px-2.5 py-1 rounded-lg border font-medium transition cursor-pointer bg-white border-lark-border text-lark-sub hover:text-lark-text">
+              💰 畅销榜最佳
+            </button>
+          </div>
+        </div>
+
+        <!-- 总榜表格 -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-lark-border bg-gray-50/60 text-xs font-medium text-lark-sub select-none">
+                <th class="py-3 pl-4 sm:pl-5 pr-2 whitespace-nowrap w-14">序号</th>
+                <th class="py-3 px-3 whitespace-nowrap">竞品 App</th>
+                <th class="py-3 px-3 whitespace-nowrap cursor-pointer hover:text-lark-blue" onclick="setOverviewSort('rating')">
+                  海外加权总评分 🌟
+                </th>
+                <th class="py-3 px-3 whitespace-nowrap cursor-pointer hover:text-lark-blue" onclick="setOverviewSort('count')">
+                  累计评分数 🔥
+                </th>
+                <th class="py-3 px-3 whitespace-nowrap">主市场(US)版本口碑</th>
+                <th class="py-3 px-3 whitespace-nowrap cursor-pointer hover:text-lark-blue" onclick="setOverviewSort('freeRank')">
+                  下载榜最佳 📥
+                </th>
+                <th class="py-3 px-3 whitespace-nowrap cursor-pointer hover:text-lark-blue" onclick="setOverviewSort('grossingRank')">
+                  畅销榜最佳 💰
+                </th>
+                <th class="py-3 px-3 whitespace-nowrap">低分预警 (&lt;4.0★)</th>
+                <th class="py-3 pl-3 pr-4 sm:pr-5 whitespace-nowrap text-right">深度操作</th>
+              </tr>
+            </thead>
+            <tbody id="overviewTableBody" class="divide-y divide-lark-border/70 text-sm">
+              <!-- 动态渲染 -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====================================================================== -->
+    <!-- 视图 2：💬 实时评论舆情流 (Live Customer Reviews & 14-Tag Pain Radar)   -->
+    <!-- ====================================================================== -->
+    <div id="viewReviews" class="hidden space-y-3.5">
+
+      <!-- 顶部多维筛选控制栏 -->
+      <div class="bg-white rounded-xl border border-lark-border p-3.5 sm:p-4 space-y-3 shadow-2xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+          <!-- 1. 选择竞品（支持全部混排对比） -->
+          <div>
+            <label class="block text-[11px] font-medium text-lark-sub mb-1">选择监控竞品</label>
+            <select
+              id="revAppSelect"
+              class="w-full px-2.5 py-1.5 text-xs sm:text-sm bg-white border border-lark-border rounded-lg focus:outline-none focus:border-lark-blue font-medium text-lark-text cursor-pointer"
+            >
+              <!-- 动态填充：全部竞品混排 + 单品 -->
+            </select>
+          </div>
+
+          <!-- 2. 选择海外 174 国家/地区 -->
+          <div>
+            <label class="block text-[11px] font-medium text-lark-sub mb-1">国家/地区商店 (174国)</label>
+            <select
+              id="revCountrySelect"
+              class="w-full px-2.5 py-1.5 text-xs sm:text-sm bg-white border border-lark-border rounded-lg focus:outline-none focus:border-lark-blue font-medium text-lark-text cursor-pointer"
+            >
+              <!-- 动态填充 174 国 -->
+            </select>
+          </div>
+
+          <!-- 3. 排序方式 -->
+          <div>
+            <label class="block text-[11px] font-medium text-lark-sub mb-1">官方评论排序</label>
+            <select
+              id="revSortSelect"
+              class="w-full px-2.5 py-1.5 text-xs sm:text-sm bg-white border border-lark-border rounded-lg focus:outline-none focus:border-lark-blue font-medium text-lark-text cursor-pointer"
+            >
+              <option value="mostrecent">最新评论 (Most Recent)</option>
+              <option value="mosthelpful">最有帮助 (Most Helpful)</option>
+            </select>
+          </div>
+
+          <!-- 4. 多页深度采集（支持连续拉取最多 250 条样本） -->
+          <div>
+            <label class="block text-[11px] font-medium text-lark-sub mb-1">采集深度 (多页聚合)</label>
+            <select
+              id="revDepthSelect"
+              class="w-full px-2.5 py-1.5 text-xs sm:text-sm bg-white border border-lark-border rounded-lg focus:outline-none focus:border-lark-blue font-medium text-lark-text cursor-pointer"
+            >
+              <option value="1">快速 1 页 (最多 50 条)</option>
+              <option value="2" selected>常规 2 页 (最多 100 条)</option>
+              <option value="3">深度 3 页 (最多 150 条)</option>
+              <option value="5">全量 5 页 (最多 250 条)</option>
+            </select>
+          </div>
+
+          <!-- 5. 立即强制拉取按钮 -->
+          <div class="flex items-end gap-1.5">
+            <button
+              id="fetchReviewsBtn"
+              type="button"
+              class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium text-white bg-lark-blue rounded-lg hover:bg-lark-blueHover transition cursor-pointer"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              <span>拉取实时评论</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 评论页专属内联进度与重试倒计时条 -->
+        <div id="revInlineProgressWrap" class="hidden pt-2 border-t border-lark-border/70 space-y-1.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2 text-lark-blue font-medium min-w-0">
+              <svg class="w-3.5 h-3.5 animate-spin-fast shrink-0" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+              </svg>
+              <span id="revInlineProgressText" class="truncate">正在采集评论...</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span id="revInlineRetryBadge" class="hidden px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-700 text-[11px] font-medium tabular-nums"></span>
+              <span id="revInlineProgressPct" class="font-mono font-semibold text-lark-blue tabular-nums">0%</span>
+            </div>
+          </div>
+          <div class="w-full h-1.5 bg-blue-100 rounded-full overflow-hidden">
+            <div id="revInlineProgressFill" class="h-full bg-lark-blue rounded-full transition-all duration-200" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- 第二排：星级快速过滤 + 关键词搜索 -->
+        <div class="pt-2 border-t border-lark-border/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div class="flex flex-wrap items-center gap-1.5 text-xs" id="revStarFilterGroup">
+            <button type="button" data-sfilter="all" class="rev-star-btn px-2.5 py-1 rounded-lg border font-medium transition cursor-pointer bg-blue-50 border-lark-blue text-lark-blue">
+              全部星级
+            </button>
+            <button type="button" data-sfilter="pos" class="rev-star-btn px-2.5 py-1 rounded-lg border font-medium transition cursor-pointer bg-white border-lark-border text-emerald-700 hover:bg-emerald-50/60">
+              好评 (4-5★)
+            </button>
+            <button type="button" data-sfilter="neu" class="rev-star-btn px-2.5 py-1 rounded-lg border font-medium transition cursor-pointer bg-white border-lark-border text-amber-700 hover:bg-amber-50/60">
+              中评 (3★)
+            </button>
+            <button type="button" data-sfilter="neg" class="rev-star-btn px-2.5 py-1 rounded-lg border font-medium transition cursor-pointer bg-white border-lark-border text-rose-600 hover:bg-rose-50/60">
+              差评 (1-2★)
+            </button>
+          </div>
+
+          <div class="relative w-full sm:w-64">
+            <svg class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <input
+              id="revKeywordInput"
+              type="text"
+              placeholder="搜索评论标题、正文、版本号..."
+              class="w-full pl-9 pr-3 py-1.5 text-xs sm:text-sm bg-white border border-lark-border rounded-lg focus:outline-none focus:border-lark-blue focus:ring-2 focus:ring-blue-100"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- 舆情摘要看板：左（样本均值 + 5★~1★ 进度条） / 右（14 大多语种痛点雷达） -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
+        <!-- 左侧：星级分布与近期口碑温差 -->
+        <div class="lg:col-span-4 bg-white rounded-xl border border-lark-border p-4 flex flex-col justify-between gap-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="text-xs font-medium text-lark-sub">当前评论样本均值</div>
+              <div class="mt-1 flex items-baseline gap-2">
+                <span id="revSampleAvg" class="text-2xl sm:text-3xl font-bold text-lark-text tabular-nums">—</span>
+                <span id="revSampleCountText" class="text-xs text-lark-muted tabular-nums">共 0 条样本</span>
+              </div>
+              <div id="revStoreCompareBadge" class="mt-1.5 text-xs text-lark-sub leading-relaxed">
+                对比商店历史总星级：—
+              </div>
+            </div>
+            <div id="revTrendAlertPill" class="hidden px-2 py-1 rounded-lg text-[11px] font-medium shrink-0"></div>
+          </div>
+
+          <!-- 5★ ~ 1★ 横向占比条 -->
+          <div id="revStarBarsWrap" class="space-y-1.5 pt-2 border-t border-lark-border/60 text-xs tabular-nums">
+            <!-- 动态渲染 5 行星级占比条 -->
+          </div>
+        </div>
+
+        <!-- 右侧：14 大多语种智能痛点标签自动归类（保留 5 项 + 拓展 9 项） -->
+        <div class="lg:col-span-8 bg-white rounded-xl border border-lark-border p-4 flex flex-col justify-between gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h3 class="text-xs sm:text-sm font-semibold text-lark-text">多语种智能痛点标签雷达（14 大高频槽点 · 点击过滤）</h3>
+                <span id="painHitSummaryBadge" class="px-1.5 py-0.5 rounded bg-gray-100 text-[11px] text-lark-sub tabular-nums">命中 0 条</span>
+              </div>
+              <p class="text-[11px] text-lark-muted mt-0.5">
+                自动扫描英 / 日 / 韩 / 繁简中 / 西 / 葡 / 德 / 法语关键词，支持多页深度采样归因
+              </p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button
+                id="togglePainSortBtn"
+                type="button"
+                onclick="togglePainTagSort()"
+                class="px-2 py-1 rounded-md border border-lark-border bg-white text-[11px] font-medium text-lark-sub hover:text-lark-blue hover:border-lark-blue transition cursor-pointer"
+              >
+                排序：按命中降序
+              </button>
+              <button
+                id="clearPainTagBtn"
+                type="button"
+                onclick="selectPainTag('all')"
+                class="hidden px-2 py-1 rounded-md text-[11px] font-medium text-lark-blue bg-blue-50 hover:bg-blue-100 cursor-pointer"
+              >
+                清除标签筛选
+              </button>
+            </div>
+          </div>
+
+          <div id="painPointTagsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
+            <!-- 动态渲染 14 个痛点标签卡片 -->
+          </div>
+        </div>
+      </div>
+
+      <!-- 评论流状态与卡片列表 -->
+      <div class="bg-white rounded-xl border border-lark-border shadow-2xs overflow-hidden">
+        <div class="px-4 sm:px-5 py-3 bg-gray-50/60 border-b border-lark-border flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span id="revListHeaderTitle" class="font-semibold text-lark-text">实时用户评论列表</span>
+          <span id="revFetchStatusText" class="text-lark-muted tabular-nums">—</span>
+        </div>
+
+        <div id="reviewsCardsContainer" class="divide-y divide-lark-border/70">
+          <!-- 动态渲染评论卡片 -->
+        </div>
+
+        <div id="reviewsEmptyState" class="hidden py-12 text-center space-y-2 px-4">
+          <div id="reviewsEmptyMsg" class="text-sm text-lark-sub">暂无符合当前筛选条件的用户评论</div>
+          <p class="text-xs text-lark-muted">提示：部分小语种商店可能仅有星级打分而无文字评论，可尝试切换至 US / GB / JP / KR / TW 等核心市场，或点击右上角「拉取实时评论」重试。</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====================================================================== -->
+    <!-- 视图 3：🏆 排名×评分交叉矩阵 (12-Country Rank × Rating Matrix)          -->
+    <!-- ====================================================================== -->
+    <div id="viewMatrix" class="hidden space-y-3.5">
+      <div class="bg-white rounded-xl border border-lark-border shadow-2xs overflow-hidden">
+        <div class="p-4 sm:p-5 border-b border-lark-border flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm sm:text-base font-semibold text-lark-text">
+              核心 12 国「下载榜 📥 × 畅销榜 💰 × 星级口碑 🌟」全景交叉矩阵
+            </h2>
+            <p class="text-xs text-lark-sub mt-0.5">
+              直观识别「高买量冲榜但口碑崩盘」或「高评分长尾带动畅销变现」市场；点击任意单元格可直达该国实时评论流。
+            </p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button
+              id="matrixScan12Btn"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium text-white bg-lark-blue rounded-lg hover:bg-lark-blueHover transition cursor-pointer"
+            >
+              <span>刷新核心 12 国全维数据</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr id="matrixHeaderRow" class="border-b border-lark-border bg-gray-50/70 font-semibold text-lark-sub">
+                <!-- 动态渲染：竞品列 + 12 国列 -->
+              </tr>
+            </thead>
+            <tbody id="matrixBodyRows" class="divide-y divide-lark-border/70">
+              <!-- 动态渲染 7 行 × 12 列 -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====================================================================== -->
+    <!-- 视图 4：🌍 单品 174 国星级明细 (Single App 174-Store Ratings Detail)    -->
+    <!-- ====================================================================== -->
+    <div id="viewStores" class="hidden space-y-3.5">
+
+      <!-- 顶部横向竞品切换胶囊条 -->
+      <div class="bg-white rounded-xl border border-lark-border p-2.5 sm:p-3">
+        <div id="storesCompSwitcher" class="flex items-center gap-2 overflow-x-auto pb-0.5">
+          <!-- 动态渲染竞品胶囊 -->
+        </div>
+      </div>
+
+      <!-- 单品 174 国星级详情主卡片 -->
+      <div class="bg-white rounded-xl border border-lark-border shadow-2xs overflow-hidden">
+        <div class="p-4 sm:p-5 border-b border-lark-border flex flex-col md:flex-row md:items-center justify-between gap-3.5">
+          <div class="flex items-center gap-3 min-w-0">
+            <img
+              id="storesAppIcon"
+              src="https://placehold.co/48x48/E5E7EB/6B7280?text=APP"
+              alt="Icon"
+              onerror="this.src='https://placehold.co/48x48/E5E7EB/6B7280?text=APP'"
+              class="w-11 h-11 rounded-xl border border-black/10 shrink-0 object-cover bg-white"
+            />
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <h2 id="storesAppName" class="text-sm sm:text-base font-semibold text-lark-text truncate">—</h2>
+                <span id="storesAppIdBadge" class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-gray-100 text-lark-sub">ID: —</span>
+              </div>
+              <p id="storesAppSummaryText" class="text-xs text-lark-sub truncate mt-0.5">海外 174 个国家/地区星级评分与榜单明细</p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              id="storesScanCoreBtn"
+              type="button"
+              class="px-3 py-1.5 text-xs sm:text-sm font-medium text-white bg-lark-blue rounded-lg hover:bg-lark-blueHover transition cursor-pointer"
+            >
+              检测核心 12 国
+            </button>
+            <button
+              id="storesScanAll174Btn"
+              type="button"
+              class="px-3 py-1.5 text-xs sm:text-sm font-medium text-lark-text bg-white border border-lark-border rounded-lg hover:border-lark-blue hover:text-lark-blue transition cursor-pointer"
+            >
+              扫描全部 174 国星级
+            </button>
+            <button
+              id="storesScanUncheckedBtn"
+              type="button"
+              class="px-3 py-1.5 text-xs sm:text-sm font-medium text-lark-text bg-white border border-lark-border rounded-lg hover:bg-gray-50 transition cursor-pointer"
+            >
+              仅扫未检测国
+            </button>
+          </div>
+        </div>
+
+        <!-- 筛选胶囊 + 国家搜索 -->
+        <div class="px-4 sm:px-5 py-3 bg-gray-50/60 border-b border-lark-border flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-1.5 text-xs" id="storesFilterGroup">
+            <button type="button" data-stfilter="all" class="stores-filter-btn px-2.5 py-1.5 rounded-lg border font-medium transition cursor-pointer bg-white border-lark-blue text-lark-text ring-2 ring-lark-blue/20">
+              全部 <span id="stCntAll" class="ml-1 px-1.5 py-0.2 rounded bg-gray-100 tabular-nums">174</span>
+            </button>
+            <button type="button" data-stfilter="rated" class="stores-filter-btn px-2.5 py-1.5 rounded-lg border font-medium transition cursor-pointer bg-white border-lark-border text-lark-text hover:bg-gray-100">
+              已获取评分 <span id="stCntRated" class="ml-1 px-1.5 py-0.2 rounded bg-blue-50 text-lark-blue tabular-nums">0</span>
+            </button>
+            <button type="button" data-stfilter="high" class="stores-filter-btn px-2.5 py-1.5 rounded-lg border font-medium transition cursor-pointer bg-white border-lark-border text-emerald-700 hover:bg-emerald-50/60">
+              高口碑 ≥4.5★ <span id="stCntHigh" class="ml-1 px-1.5 py-0.2 rounded bg-emerald-50 text-emerald-700 tabular-nums">0</span>
+            </button>
+            <button type="button" data-stfilter="low" class="stores-filter-btn px-2.5 py-1.5 rounded-lg border font-medium transition cursor-pointer bg-white border-lark-border text-rose-600 hover:bg-rose-50/60">
+              低分预警 &lt;4.0★ <span id="stCntLow" class="ml-1 px-1.5 py-0.2 rounded bg-rose-50 text-rose-600 tabular-nums">0</span>
+            </button>
+            <button type="button" data-stfilter="none" class="stores-filter-btn px-2.5 py-1.5 rounded-lg border font-medium transition cursor-pointer bg-white border-lark-border text-lark-sub hover:bg-gray-100">
+              无评分/未上架 <span id="stCntNone" class="ml-1 px-1.5 py-0.2 rounded bg-gray-100 text-lark-sub tabular-nums">0</span>
+            </button>
+          </div>
+
+          <div class="relative w-full lg:w-56">
+            <svg class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <input
+              id="storesSearchInput"
+              type="text"
+              placeholder="搜索商店名称或代码 (如 US)"
+              class="w-full pl-9 pr-3 py-1.5 text-xs sm:text-sm bg-white border border-lark-border rounded-lg focus:outline-none focus:border-lark-blue focus:ring-2 focus:ring-blue-100"
+            />
+          </div>
+        </div>
+
+        <!-- 174 国明细表 -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-lark-border bg-gray-50/50 text-xs font-medium text-lark-sub select-none">
+                <th class="py-3 pl-4 sm:pl-5 pr-3 whitespace-nowrap">国家/地区商店</th>
+                <th class="py-3 px-3 whitespace-nowrap">上架状态</th>
+                <th class="py-3 px-3 whitespace-nowrap">🌟 商店总星级</th>
+                <th class="py-3 px-3 whitespace-nowrap text-right">累计评分数</th>
+                <th class="py-3 px-3 whitespace-nowrap hidden md:table-cell">当前版本星级</th>
+                <th class="py-3 px-3 whitespace-nowrap hidden sm:table-cell">当地榜单 (下载 / 畅销)</th>
+                <th class="py-3 px-3 whitespace-nowrap hidden lg:table-cell">最近检测</th>
+                <th class="py-3 pl-3 pr-4 sm:pr-5 whitespace-nowrap text-right">操作</th>
+              </tr>
+            </thead>
+            <tbody id="storesTableBody" class="divide-y divide-lark-border/70 text-sm">
+              <!-- 动态渲染 -->
+            </tbody>
+          </table>
+
+          <div id="storesEmptyState" class="hidden py-12 text-center text-sm text-lark-sub">
+            没有找到符合筛选条件的国家/地区商店
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 底部参数与技术说明 -->
+    <div class="px-1 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-1.5 text-[11px] text-lark-muted">
+      <div>
+        数据源：Apple Lookup API (JSONP) + Customer Reviews RSS + Top Charts RSS · 支持 URL 参数：<code class="px-1 py-0.5 rounded bg-gray-200/70 text-lark-sub">?view=overview|reviews|matrix|stores&amp;app=1636235979&amp;cc=US</code>
+      </div>
+      <div>
+        免后端纯静态架构 · 多节点自动容灾 + 重试倒计时 · 已严格排除 CN
+      </div>
+    </div>
+  </div>
+
+  <!-- 轻量 Toast 消息框（严禁使用 alert） -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 px-4 py-2 rounded-lg bg-lark-text text-white text-xs sm:text-sm shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 z-50">
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * 1. 核心常量：7 款短剧竞品 + 海外 174 商店（严格排除 CN）+ 14 大多语种痛点词典
+     * ============================================================================
+     */
+    const DEFAULT_COMPETITORS = [
+      { id: '1636235979', name: 'ReelShort - Stream Drama & TV', shortName: 'ReelShort', isCustom: false },
+      { id: '646400
