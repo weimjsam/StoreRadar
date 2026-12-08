@@ -67,7 +67,7 @@
           </p>
         </div>
 
-        <!-- 一级核心切换器：1. 下载榜 vs 2. 付费畅销榜（已移除无数据的买断榜） -->
+        <!-- 一级核心切换器：1. 下载榜 vs 2. 付费畅销榜 -->
         <div class="inline-flex items-center p-1 bg-lark-bg border border-lark-border rounded-xl shrink-0 self-start lg:self-auto">
           <button
             id="chartBtnDownload"
@@ -300,9 +300,24 @@
               <tr class="border-b border-lark-border bg-gray-50/60 text-xs font-medium text-lark-sub select-none">
                 <th class="py-3 pl-4 sm:pl-5 pr-2 whitespace-nowrap w-14">名次</th>
                 <th class="py-3 px-3 whitespace-nowrap">竞品 App</th>
-                <th class="py-3 px-3 whitespace-nowrap">最佳排名</th>
-                <th class="py-3 px-3 whitespace-nowrap">上榜覆盖</th>
-                <th class="py-3 px-3 whitespace-nowrap text-center">平均名次</th>
+                <th class="py-3 px-3 whitespace-nowrap">
+                  <button type="button" onclick="toggleOverviewSort('bestRank')" class="inline-flex items-center gap-1 hover:text-lark-text transition cursor-pointer font-medium">
+                    <span>最佳排名</span>
+                    <span id="ovSortArrow_bestRank" class="text-lark-blue font-semibold"></span>
+                  </button>
+                </th>
+                <th class="py-3 px-3 whitespace-nowrap">
+                  <button type="button" onclick="toggleOverviewSort('coverage')" class="inline-flex items-center gap-1 hover:text-lark-text transition cursor-pointer font-medium">
+                    <span>上榜覆盖</span>
+                    <span id="ovSortArrow_coverage" class="text-lark-blue font-semibold"></span>
+                  </button>
+                </th>
+                <th class="py-3 px-3 whitespace-nowrap text-center">
+                  <button type="button" onclick="toggleOverviewSort('avgRank')" class="inline-flex items-center justify-center gap-1 hover:text-lark-text transition cursor-pointer font-medium text-lark-text">
+                    <span>平均名次</span>
+                    <span id="ovSortArrow_avgRank" class="text-lark-blue font-semibold">↑</span>
+                  </button>
+                </th>
                 <th class="py-3 px-3 whitespace-nowrap min-w-[290px]">核心 12 国实时排名矩阵（点击跳单国大盘）</th>
                 <th class="py-3 pl-3 pr-4 sm:pr-5 whitespace-nowrap text-right">操作</th>
               </tr>
@@ -576,7 +591,6 @@
       { id: '6670430706', name: 'DramaWave - Dramas & Reels', shortName: 'DramaWave', isCustom: false }
     ];
 
-    // 仅保留真正有短剧数据的两个榜单：下载榜 & 付费畅销榜
     const FEED_CONFIG = {
       topfreeapplications: {
         key: 'topfreeapplications',
@@ -592,7 +606,6 @@
       }
     };
 
-    // 优化：仅保留有短剧数据的「娱乐榜」与「App 总榜」，彻底去掉无数据的其他分类
     const GENRES = [
       { id: '6016', name: '娱乐榜 (Entertainment)' },
       { id: 'all',  name: 'App 总榜 (All Apps)' }
@@ -683,8 +696,12 @@
     let currentGenreId = '6016';
     let activeView = 'overview'; // 'overview' | 'compare' | 'country' | 'detail'
 
+    // 总览表排序状态：默认按平均名次 (avgRank) 从小到大 (asc) 向下排列
+    let overviewSortKey = 'avgRank'; // 'avgRank' | 'bestRank' | 'coverage'
+    let overviewSortAsc = true;
+
     let competitors = [];
-    let appMetaCache = {};       // 含横向对比全字段: name, icon, developer, bundleId, version, currentVersionReleaseDate, releaseDate, rating, ratingCount, curVerRating, langCount, fileSizeMB, advisory, releaseNotes
+    let appMetaCache = {};
     let metaLastFetchedAt = 0;
     let chartBuckets = {};
     let liveTop100Cache = {};
@@ -1438,7 +1455,33 @@
       renderDailyCacheBadge();
     }
 
-    // 视图 1：竞品排行总览
+    // 视图 1：竞品排行总览（默认按平均名次从小到大向下排列）
+    window.toggleOverviewSort = function (key) {
+      if (overviewSortKey === key) {
+        overviewSortAsc = !overviewSortAsc;
+      } else {
+        overviewSortKey = key;
+        // 平均名次与最佳排名默认升序（数值越小越靠前），上榜覆盖默认降序（覆盖越多越靠前）
+        overviewSortAsc = key !== 'coverage';
+      }
+      renderOverviewSection();
+    };
+
+    function updateOverviewSortHeaders() {
+      ['bestRank', 'coverage', 'avgRank'].forEach((k) => {
+        const arrowEl = document.getElementById(`ovSortArrow_${k}`);
+        if (!arrowEl) return;
+        const btnEl = arrowEl.parentElement;
+        if (overviewSortKey === k) {
+          arrowEl.textContent = overviewSortAsc ? '↑' : '↓';
+          if (btnEl) btnEl.classList.add('text-lark-text', 'font-semibold');
+        } else {
+          arrowEl.textContent = '';
+          if (btnEl) btnEl.classList.remove('text-lark-text', 'font-semibold');
+        }
+      });
+    }
+
     function renderOverviewSection() {
       const bKey = getBucketKey();
       ensureBucketState(bKey);
@@ -1449,20 +1492,43 @@
       const otherFeed = getCounterpartFeedType();
       const otherLabel = otherFeed === 'topgrossingapplications' ? '畅销' : '下载';
 
-      const rankedList = competitors.map((comp) => ({
+      updateOverviewSortHeaders();
+
+      const rankedList = competitors.map((comp, origIdx) => ({
         comp,
+        origIdx,
         meta: getCompetitorMeta(comp),
         stats: computeCompetitorRankingStats(comp.id, currentFeedType, currentGenreId),
         otherStats: computeCompetitorRankingStats(comp.id, otherFeed, currentGenreId)
       }));
 
       rankedList.sort((a, b) => {
-        const ra = a.stats.bestRank !== null ? a.stats.bestRank : 9999;
-        const rb = b.stats.bestRank !== null ? b.stats.bestRank : 9999;
+        const hasA = a.stats.avgRank !== null;
+        const hasB = b.stats.avgRank !== null;
+        // 未上榜竞品始终排在有数据竞品之后
+        if (hasA !== hasB) return hasA ? -1 : 1;
+        if (!hasA && !hasB) return a.origIdx - b.origIdx;
+
+        let primaryDiff = 0;
+        if (overviewSortKey === 'avgRank') {
+          primaryDiff = a.stats.avgRank - b.stats.avgRank;
+        } else if (overviewSortKey === 'bestRank') {
+          primaryDiff = (a.stats.bestRank ?? 9999) - (b.stats.bestRank ?? 9999);
+        } else if (overviewSortKey === 'coverage') {
+          primaryDiff = (a.stats.top100Count - b.stats.top100Count) || (a.stats.top10Count - b.stats.top10Count);
+        }
+
+        if (Math.abs(primaryDiff) > 1e-9) {
+          return overviewSortAsc ? primaryDiff : -primaryDiff;
+        }
+
+        // 次级平局裁决：平均名次小 -> 最佳排名高 -> Top10 多 -> Top100 多
+        if (Math.abs(a.stats.avgRank - b.stats.avgRank) > 1e-9) return a.stats.avgRank - b.stats.avgRank;
+        const ra = a.stats.bestRank ?? 9999;
+        const rb = b.stats.bestRank ?? 9999;
         if (ra !== rb) return ra - rb;
         if (b.stats.top10Count !== a.stats.top10Count) return b.stats.top10Count - a.stats.top10Count;
-        if (b.stats.top100Count !== a.stats.top100Count) return b.stats.top100Count - a.stats.top100Count;
-        return (a.stats.avgRank || 9999) - (b.stats.avgRank || 9999);
+        return b.stats.top100Count - a.stats.top100Count;
       });
 
       let appsInTop100 = 0, globalBestRank = null, globalBestLabel = '暂无上榜记录', sumTop10 = 0, sumTop100 = 0;
@@ -1569,7 +1635,7 @@
               </div>
             </td>
             <td class="py-3.5 px-3 whitespace-nowrap text-center tabular-nums">
-              ${stats.avgRank !== null ? `<span class="text-sm font-semibold text-lark-text">#${stats.avgRank.toFixed(1)}</span>` : '<span class="text-xs text-lark-muted">—</span>'}
+              ${stats.avgRank !== null ? `<span class="text-sm font-semibold text-lark-blue">#${stats.avgRank.toFixed(1)}</span>` : '<span class="text-xs text-lark-muted">—</span>'}
             </td>
             <td class="py-3.5 px-3">
               <div class="flex flex-wrap items-center gap-1 max-w-md">${matrixPills}</div>
@@ -1599,7 +1665,6 @@
         const usFree = chartBuckets[freeKey]['US']?.compRanks?.[comp.id]?.rank ?? null;
         const usGross = chartBuckets[grossKey]['US']?.compRanks?.[comp.id]?.rank ?? null;
 
-        // 计算双榜剪刀差诊断（下载榜 vs 畅销榜）
         let gapDiagnosis = `<span class="text-xs text-lark-muted">待同步双榜</span>`;
         if (typeof usFree === 'number' || typeof usGross === 'number') {
           const fTxt = typeof usFree === 'number' ? `#${usFree}` : '100+';
@@ -1607,7 +1672,7 @@
           let tagHtml = '';
           const fVal = typeof usFree === 'number' ? usFree : 120;
           const gVal = typeof usGross === 'number' ? usGross : 120;
-          const diff = fVal - gVal; // 正数说明畅销榜名次比下载榜更靠前（高ARPU变现强）
+          const diff = fVal - gVal;
 
           if (diff >= 5) {
             tagHtml = `<span class="px-1.5 py-0.5 rounded text-[11px] font-medium bg-amber-50 text-amber-800 border border-amber-200">变现效率强 (+${diff})</span>`;
@@ -1625,7 +1690,6 @@
           `;
         }
 
-        // 发版迭代距今天数
         let releaseHtml = '<span class="text-xs text-lark-muted">—</span>';
         if (meta.currentVersionReleaseDate) {
           const daysAgo = Math.max(0, Math.floor((Date.now() - Date.parse(meta.currentVersionReleaseDate)) / 86400000));
@@ -1853,7 +1917,7 @@
       document.getElementById('detailAppIdBadge').textContent = `ID: ${comp.id}`;
       document.getElementById('detailChartModeBadge').textContent = `${feedMeta.fullTitle} · ${genreMeta.name.split(' ')[0]}`;
       document.getElementById('detailAppSummaryLine').textContent = stats.bestRank !== null
-        ? `全球最高排名 #${stats.bestRank} (${stats.bestCountry}) · Top 10 共 ${stats.top10Count} 国 · Top 100 共 ${stats.top100Count} 国`
+        ? `全球最高排名 #${stats.bestRank} (${stats.bestCountry}) · Top 10 共 ${stats.top10Count} 国 · Top 100 共 ${stats.top100Count} 国 · 平均名次 #${stats.avgRank.toFixed(1)}`
         : '在已扫描的海外商店中暂未进入当前榜单 Top 100';
       document.getElementById('otherChartColHeader').textContent = `${otherMeta.title}参考`;
 
@@ -2012,7 +2076,6 @@
         enqueueCountryScans(targetCodes, force, currentFeedType, currentGenreId);
       }
 
-      // 若切换到横向对比视图，确保 US 的另一榜单也按日同步以计算双榜剪刀差
       const otherFeed = getCounterpartFeedType();
       const otherKey = getBucketKey(otherFeed, currentGenreId);
       ensureBucketState(otherKey);
@@ -2099,12 +2162,18 @@
 
       const headers = [
         '榜单类型', '板块', '竞品名称', 'App ID', 'US评分', 'US评分数', '版本号', '支持语言数', '包体(MB)',
-        '全球最高排名', '最高排名国家', 'Top10国家数', 'Top100国家数', '平均排名',
+        '平均排名', '全球最高排名', '最高排名国家', 'Top10国家数', 'Top100国家数',
         ...CORE_OVERSEAS_CODES.map((c) => `${c}排名`)
       ];
       const lines = [headers.join(',')];
 
-      competitors.forEach((comp) => {
+      const sortedComps = [...competitors].sort((a, b) => {
+        const sa = computeCompetitorRankingStats(a.id, currentFeedType, currentGenreId);
+        const sb = computeCompetitorRankingStats(b.id, currentFeedType, currentGenreId);
+        return (sa.avgRank ?? 9999) - (sb.avgRank ?? 9999);
+      });
+
+      sortedComps.forEach((comp) => {
         const meta = getCompetitorMeta(comp);
         const st = computeCompetitorRankingStats(comp.id, currentFeedType, currentGenreId);
         const coreCols = CORE_OVERSEAS_CODES.map((cc) => {
@@ -2122,11 +2191,11 @@
           meta.version || '—',
           meta.langCount,
           meta.fileSizeMB || '—',
+          st.avgRank !== null ? st.avgRank.toFixed(1) : '—',
           st.bestRank !== null ? `#${st.bestRank}` : '—',
           st.bestCountry || '—',
           st.top10Count,
           st.top100Count,
-          st.avgRank !== null ? st.avgRank.toFixed(1) : '—',
           ...coreCols
         ].join(','));
       });
@@ -2259,7 +2328,7 @@
           b.classList.toggle('border-lark-blue', act);
           b.classList.toggle('ring-2', act);
           b.classList.toggle('ring-lark-blue/20', act);
-          b.classList.toggle('border-lark-border', !activeView);
+          b.classList.toggle('border-lark-border', !act);
         });
         renderDetailSection();
       });
